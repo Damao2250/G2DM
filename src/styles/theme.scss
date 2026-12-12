@@ -1,34 +1,59 @@
-// 统一设计系统 - 紫色渐变主题
-// 主要颜色
-$app-primary-color: #667eea;
-$app-primary-dark: #764ba2;
+// ============================================================
+// DM 工具箱设计系统 · Apple-inspired
+// 方向：系统级留白 / 大圆角 / 半透明材质 / 柔和阴影 / SF 字体
+// ============================================================
+
+// 主色（iOS 系统蓝）
+$app-primary-color: var(--app-primary);
+$app-primary-dark: var(--app-primary-dark);
+$app-accent: var(--app-primary);
+$app-accent-dark: var(--app-primary-dark);
+$app-accent-soft: var(--app-primary-soft);
+
+// 辅助色（系统橙）
+$app-secondary-color: var(--app-warning);
+$app-secondary-soft: var(--app-warning-soft);
 
 // 中性色
-$app-text-primary: #333;
-$app-text-secondary: #666;
-$app-text-tertiary: #999;
+$app-ink: var(--app-text-primary);
+$app-text-primary: var(--app-text-primary);
+$app-text-secondary: var(--app-text-secondary);
+$app-text-tertiary: var(--app-text-tertiary);
+$app-text-inverse: var(--app-text-inverse);
 
-// 背景色
-$app-bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-$app-bg-primary: #f5f5f5;
-$app-bg-card: #ffffff;
+// 背景与表面
+$app-bg-primary: var(--app-bg-primary);
+$app-bg-card: var(--app-bg-card);
+$app-surface: var(--app-surface);
+$app-surface-muted: var(--app-surface-muted);
+$app-border: var(--app-border);
+$app-border-strong: var(--app-border-strong);
+$app-bg-gradient: var(--app-bg-gradient);
 
 // 功能色
-$app-success-color: #5dbc4c;
-$app-warning-color: #f5a623;
-$app-danger-color: #f66f6f;
+$app-success-color: var(--app-success);
+$app-success-soft: var(--app-success-soft);
+$app-warning-color: var(--app-warning);
+$app-warning-soft: var(--app-warning-soft);
+$app-danger-color: var(--app-danger);
+$app-danger-soft: var(--app-danger-soft);
 
 // 圆角 (rpx)
 $app-radius-sm: 12rpx;
-$app-radius-md: 16rpx;
-$app-radius-lg: 20rpx;
+$app-radius-md: 20rpx;
+$app-radius-lg: 28rpx;
+$app-radius-xl: 36rpx;
+$app-radius-full: 999rpx;
 
 // 间距 (rpx)
-$app-spacing-sm: 20rpx;
-$app-spacing-md: 30rpx;
-$app-spacing-lg: 40rpx;
+$app-spacing-xs: 8rpx;
+$app-spacing-sm: 16rpx;
+$app-spacing-md: 24rpx;
+$app-spacing-lg: 32rpx;
+$app-spacing-xl: 40rpx;
 
 // 字体大小 (rpx)
+$app-font-size-xs: 22rpx;
 $app-font-size-sm: 24rpx;
 $app-font-size-base: 28rpx;
 $app-font-size-lg: 32rpx;
@@ -36,90 +61,386 @@ $app-font-size-xl: 36rpx;
 $app-font-size-2xl: 40rpx;
 $app-font-size-3xl: 48rpx;
 
-// 全局样式
+// 字体
+$app-font-family:
+  -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue',
+  'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+$app-font-mono: 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+// 阴影 —— 柔和、低对比、带一点环境光
+$app-shadow-soft: var(--app-shadow-soft);
+$app-shadow-card: var(--app-shadow-card);
+$app-shadow-hard: var(--app-shadow-soft);
+$app-shadow-hard-sm: var(--app-shadow-hard-sm);
+
+// ============================================================
+// 主题变量
+// ============================================================
+
+@mixin light-theme {
+  --app-primary: #007aff;
+  --app-primary-dark: #0062cc;
+  --app-primary-soft: rgba(0, 122, 255, 0.12);
+  --app-warning: #ff9f0a;
+  --app-warning-soft: rgba(255, 159, 10, 0.14);
+  --app-text-primary: #1c1c1e;
+  --app-text-secondary: rgba(60, 60, 67, 0.6);
+  --app-text-tertiary: rgba(60, 60, 67, 0.45);
+  --app-text-inverse: #ffffff;
+  --app-bg-primary: #f2f2f7;
+  --app-bg-card: #ffffff;
+  --app-surface: #ffffff;
+  --app-surface-muted: #f2f2f7;
+  --app-border: rgba(60, 60, 67, 0.12);
+  --app-border-strong: rgba(60, 60, 67, 0.18);
+  --app-bg-gradient: linear-gradient(135deg, #007aff 0%, #5ac8fa 100%);
+  --app-success: #34c759;
+  --app-success-soft: rgba(52, 199, 89, 0.12);
+  --app-danger: #ff3b30;
+  --app-danger-soft: rgba(255, 59, 48, 0.12);
+  --app-shadow-soft: 0 2rpx 8rpx rgba(0, 0, 0, 0.04), 0 12rpx 32rpx rgba(0, 0, 0, 0.06);
+  --app-shadow-card: 0 2rpx 8rpx rgba(0, 0, 0, 0.04), 0 16rpx 40rpx rgba(0, 0, 0, 0.08);
+  --app-shadow-hard-sm: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+  --app-page-gradient: linear-gradient(180deg, #fbfbfd 0%, #f2f2f7 320rpx);
+  --app-header-bg: rgba(242, 242, 247, 0.92);
+}
+
+@mixin dark-theme {
+  --app-primary: #0a84ff;
+  --app-primary-dark: #409cff;
+  --app-primary-soft: rgba(10, 132, 255, 0.2);
+  --app-warning: #ff9f0a;
+  --app-warning-soft: rgba(255, 159, 10, 0.2);
+  --app-text-primary: #ffffff;
+  --app-text-secondary: rgba(235, 235, 245, 0.6);
+  --app-text-tertiary: rgba(235, 235, 245, 0.4);
+  --app-text-inverse: #ffffff;
+  --app-bg-primary: #000000;
+  --app-bg-card: #1c1c1e;
+  --app-surface: #1c1c1e;
+  --app-surface-muted: #2c2c2e;
+  --app-border: rgba(84, 84, 88, 0.65);
+  --app-border-strong: rgba(84, 84, 88, 0.8);
+  --app-bg-gradient: linear-gradient(135deg, #0a84ff 0%, #64d2ff 100%);
+  --app-success: #30d158;
+  --app-success-soft: rgba(48, 209, 88, 0.2);
+  --app-danger: #ff453a;
+  --app-danger-soft: rgba(255, 69, 58, 0.2);
+  --app-shadow-soft: 0 2rpx 8rpx rgba(0, 0, 0, 0.3), 0 12rpx 32rpx rgba(0, 0, 0, 0.4);
+  --app-shadow-card: 0 2rpx 8rpx rgba(0, 0, 0, 0.3), 0 16rpx 40rpx rgba(0, 0, 0, 0.5);
+  --app-shadow-hard-sm: 0 2rpx 8rpx rgba(0, 0, 0, 0.3);
+  --app-page-gradient: linear-gradient(180deg, #0b0b0f 0%, #000000 320rpx);
+  --app-header-bg: rgba(0, 0, 0, 0.82);
+}
+
+// ============================================================
+// 全局基础样式
+// ============================================================
+
 page {
-  background: #f5f7fa;
+  /* #ifndef H5 */
+  @include light-theme;
+  /* #endif */
+
   min-height: 100vh;
+  background-color: var(--app-bg-primary);
+  background-image: var(--app-page-gradient);
+  color: var(--app-text-primary);
+  font-family: $app-font-family;
+  font-size: $app-font-size-base;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+
+  // 统一 wot-design-uni 的主题色
+  --wot-color-theme: var(--app-primary);
+  --wot-color-success: var(--app-success);
+  --wot-color-warning: var(--app-warning);
+  --wot-color-danger: var(--app-danger);
+  --wot-color-info: #8e8e93;
+}
+
+/* #ifdef H5 */
+:root {
+  @include light-theme;
+}
+
+html,
+body {
+  background-color: var(--app-bg-primary);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    @include dark-theme;
+  }
+}
+/* #endif */
+
+/* #ifndef H5 */
+@media (prefers-color-scheme: dark) {
+  page {
+    @include dark-theme;
+  }
+}
+/* #endif */
+
+.theme-light {
+  @include light-theme;
+}
+
+.theme-dark {
+  @include dark-theme;
+}
+
+view,
+text,
+button,
+input,
+textarea,
+picker {
+  box-sizing: border-box;
+  font-family: $app-font-family;
 }
 
 // 页面容器
 .page-container {
   min-height: 100vh;
-  background: #f5f7fa;
-  padding: 0 0 40rpx 0;
+  background: transparent;
+  padding: 0 0 calc(48rpx + env(safe-area-inset-bottom));
 }
 
 .page-content {
-  padding: 30rpx;
+  padding: $app-spacing-lg;
 }
 
-// 卡片样式
-.card {
-  background: white;
-  border-radius: 20rpx;
-  padding: 40rpx;
-  margin-bottom: 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+// 卡片 / 表面
+.card,
+.surface {
+  position: relative;
+  background: $app-surface;
+  border: 1rpx solid $app-border;
+  border-radius: $app-radius-lg;
+  padding: $app-spacing-lg;
+  margin-bottom: $app-spacing-md;
+  box-shadow: $app-shadow-soft;
+}
+
+.surface-muted {
+  background: $app-surface-muted;
+  border: none;
+  border-radius: $app-radius-md;
+}
+
+// 标签
+.label-mono,
+.eyebrow {
+  font-size: $app-font-size-xs;
+  letter-spacing: 1rpx;
+  text-transform: uppercase;
+  color: $app-text-secondary;
 }
 
 // 标题
 .section-title {
-  font-size: 32rpx;
-  font-weight: bold;
-  color: #333;
-  margin-bottom: 30rpx;
+  font-size: $app-font-size-lg;
+  font-weight: 600;
+  color: $app-text-primary;
+  letter-spacing: -0.3rpx;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: $app-spacing-sm;
+}
+
+.section-meta {
+  font-size: $app-font-size-xs;
+  color: $app-text-secondary;
+}
+
+.muted {
+  color: $app-text-tertiary;
+}
+
+.mono-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
 }
 
 // 按钮
 .btn-primary {
-  height: 100rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border-radius: 16rpx;
+  height: 88rpx;
+  background: $app-accent;
+  color: $app-text-inverse;
+  border: none;
+  border-radius: $app-radius-full;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 32rpx;
-  font-weight: bold;
-  box-shadow: 0 8rpx 24rpx rgba(102, 126, 234, 0.3);
-  transition: all 0.3s;
-  border: none;
-  
+  font-size: $app-font-size-base;
+  font-weight: 600;
+  box-shadow: 0 8rpx 20rpx rgba(0, 122, 255, 0.28);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    opacity 0.18s ease;
+
   &:active {
     transform: scale(0.98);
+    box-shadow: 0 4rpx 12rpx rgba(0, 122, 255, 0.2);
+    opacity: 0.92;
   }
-  
+
   &.disabled {
-    opacity: 0.5;
+    opacity: 0.45;
   }
 }
 
 .btn-secondary {
   height: 80rpx;
-  background: white;
-  color: #667eea;
-  border: 2rpx solid #667eea;
-  border-radius: 12rpx;
+  background: rgba(118, 118, 128, 0.12);
+  color: $app-accent;
+  border: none;
+  border-radius: $app-radius-full;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28rpx;
-  font-weight: bold;
-  transition: all 0.3s;
-  
+  font-size: $app-font-size-sm;
+  font-weight: 600;
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease;
+
   &:active {
-    transform: scale(0.95);
+    background: rgba(118, 118, 128, 0.2);
+    transform: scale(0.98);
+  }
+}
+
+.btn-ghost {
+  height: 72rpx;
+  background: transparent;
+  color: $app-text-secondary;
+  border: none;
+  border-radius: $app-radius-full;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $app-font-size-sm;
+
+  &:active {
+    background: rgba(118, 118, 128, 0.12);
   }
 }
 
 // 输入框
 .input-field {
   width: 100%;
-  height: 100rpx;
-  padding: 0 24rpx;
-  background: #f5f5f5;
-  border-radius: 12rpx;
-  font-size: 30rpx;
-  color: #333;
+  height: 88rpx;
+  padding: 0 $app-spacing-md;
+  background: $app-surface-muted;
   border: none;
+  border-radius: $app-radius-md;
+  font-size: $app-font-size-base;
+  color: $app-text-primary;
+
+  &:focus {
+    box-shadow: 0 0 0 3rpx rgba(0, 122, 255, 0.2);
+  }
 }
+
+// 标签 / 徽章
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 6rpx 16rpx;
+  background: rgba(118, 118, 128, 0.12);
+  border: none;
+  border-radius: $app-radius-full;
+  font-size: $app-font-size-xs;
+  color: $app-text-secondary;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4rpx 14rpx;
+  background: $app-accent-soft;
+  color: $app-accent;
+  border: none;
+  border-radius: $app-radius-full;
+  font-size: $app-font-size-xs;
+  font-weight: 600;
+}
+
+// 分割线
+.divider {
+  height: 1rpx;
+  background: $app-border;
+  margin: $app-spacing-md 0;
+}
+
+.divider-dashed {
+  height: 0;
+  border-top: 1rpx dashed $app-border-strong;
+  margin: $app-spacing-md 0;
+}
+
+// 数据块
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.stat-label {
+  font-size: $app-font-size-xs;
+  color: $app-text-secondary;
+}
+
+.stat-value {
+  font-size: $app-font-size-2xl;
+  font-weight: 600;
+  color: $app-text-primary;
+  font-variant-numeric: tabular-nums;
+}
+
+// 空状态
+.empty-state {
+  padding: 64rpx $app-spacing-lg;
+  text-align: center;
+  background: $app-surface;
+  border: none;
+  border-radius: $app-radius-lg;
+  box-shadow: $app-shadow-soft;
+}
+
+.empty-title {
+  display: block;
+  font-size: $app-font-size-base;
+  font-weight: 600;
+  color: $app-text-primary;
+}
+
+.empty-desc {
+  display: block;
+  margin-top: 10rpx;
+  font-size: $app-font-size-sm;
+  color: $app-text-secondary;
+}
+
+/* #ifdef H5 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* #endif */

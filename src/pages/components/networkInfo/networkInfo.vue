@@ -1,5 +1,5 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <!-- 页面头部 -->
     <PageHeader title="🌐 网络信息" subtitle="实时网络状态监测" />
 
@@ -68,7 +68,6 @@
             <text class="detail-label">运营商</text>
             <text class="detail-value" user-select>{{ operatorInfo || '-' }}</text>
           </view>
-
         </view>
       </view>
 
@@ -89,7 +88,10 @@
           </view>
 
           <view class="diagnosis-item">
-            <view class="diagnosis-status" :class="isInternetAvailable ? 'status-success' : 'status-warning'">
+            <view
+              class="diagnosis-status"
+              :class="isInternetAvailable ? 'status-success' : 'status-warning'"
+            >
               <text class="status-dot"></text>
             </view>
             <text class="diagnosis-label">互联网</text>
@@ -97,7 +99,10 @@
           </view>
 
           <view class="diagnosis-item">
-            <view class="diagnosis-status" :class="isDnsAvailable ? 'status-success' : 'status-warning'">
+            <view
+              class="diagnosis-status"
+              :class="isDnsAvailable ? 'status-success' : 'status-warning'"
+            >
               <text class="status-dot"></text>
             </view>
             <text class="diagnosis-label">DNS连接</text>
@@ -105,7 +110,10 @@
           </view>
 
           <view class="diagnosis-item" v-if="networkType === 'wifi'">
-            <view class="diagnosis-status" :class="getWifiSecurityStatus() === '已加密' ? 'status-success' : 'status-warning'">
+            <view
+              class="diagnosis-status"
+              :class="getWifiSecurityStatus() === '已加密' ? 'status-success' : 'status-warning'"
+            >
               <text class="status-dot"></text>
             </view>
             <text class="diagnosis-label">安全连接</text>
@@ -116,16 +124,26 @@
 
       <!-- 操作按钮 -->
       <view class="action-buttons">
-        <button class="action-btn primary-btn" @click="getNetworkInfo" :disabled="isLoading">
-          <text class="btn-icon">{{ isLoading ? '🔄' : '🔃' }}</text>
-          <text class="btn-text">{{ isLoading ? '刷新中...' : '刷新信息' }}</text>
-        </button>
-        <button class="action-btn secondary-btn" @click="copyNetworkInfo">
-          <text class="btn-icon">📋</text>
-          <text class="btn-text">复制信息</text>
-        </button>
+        <view class="action-btn-wrapper">
+          <AppButton
+            variant="primary"
+            size="lg"
+            block
+            :loading="isLoading"
+            icon="refresh"
+            @click="getNetworkInfo"
+          >
+            {{ isLoading ? '刷新中...' : '刷新信息' }}
+          </AppButton>
+        </view>
+        <view class="action-btn-wrapper">
+          <AppButton variant="secondary" size="lg" block icon="file" @click="copyNetworkInfo">
+            复制信息
+          </AppButton>
+        </view>
       </view>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
@@ -141,15 +159,37 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import { toast } from '@/utils/feedback'
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
 import dayjs from '@/utils/dayjs'
+import { copyText } from '@/utils/clipboard'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 interface WifiInfo {
   SSID?: string
   BSSID?: string
   signalStrength?: number
   secure?: boolean
+  encryptionType?: string | number
+  level?: number
+}
+
+interface LocalIPAddressResult {
+  localip?: string
+  errMsg?: string
+}
+
+interface RequestPermissionsResult {
+  granted?: string[]
+}
+
+interface RequestPermissionsFn {
+  (options: { permissionID: string[] }): Promise<RequestPermissionsResult>
 }
 
 const networkType = ref('')
@@ -160,6 +200,13 @@ const isDnsAvailable = ref(false)
 const networkLatency = ref<number | null>(null)
 const wifiInfo = ref<WifiInfo>({})
 const isLoading = ref(false)
+
+// 网络探测依赖外部域名（api.ipify.org / baidu.com / qq.com），
+// 微信小程序需要在「request 合法域名」中配置；H5 下外部域名常受 CORS 限制，默认关闭。
+let ENABLE_NETWORK_PROBE = true
+// #ifdef H5
+ENABLE_NETWORK_PROBE = false
+// #endif
 
 // 网络类型标签
 const networkTypeLabel = computed(() => {
@@ -175,7 +222,7 @@ const networkTypeLabel = computed(() => {
 })
 
 // 网络状态变化处理函数
-const networkStatusChangeHandler = (res: any) => {
+const networkStatusChangeHandler = (res: UniNamespace.OnNetworkStatusChangeSuccess) => {
   if (res.isConnected !== (networkType.value !== '')) {
     getNetworkInfo()
   }
@@ -190,7 +237,7 @@ onMounted(() => {
 onUnmounted(() => {
   // 页面卸载时移除监听
   uni.offNetworkStatusChange(networkStatusChangeHandler)
-  
+
   // 停止 WiFi 模块
   if (typeof uni.stopWifi === 'function') {
     uni.stopWifi({
@@ -209,11 +256,11 @@ const getNetworkInfo = async () => {
 
     // 获取本地 IP - 使用 Promise 包装
     try {
-      const ipRes = await new Promise<any>((resolve, reject) => {
+      const ipRes = await new Promise<LocalIPAddressResult>((resolve, reject) => {
         if (typeof uni.getLocalIPAddress === 'function') {
           uni.getLocalIPAddress({
-            success: (res: any) => resolve(res),
-            fail: (err: any) => reject(err)
+            success: (res: LocalIPAddressResult) => resolve(res),
+            fail: (err: unknown) => reject(err)
           })
         } else {
           reject(new Error('getLocalIPAddress not available'))
@@ -222,19 +269,24 @@ const getNetworkInfo = async () => {
       localip.value = ipRes.localip || '-'
     } catch (e) {
       // 备选方案：如果 getLocalIPAddress 失败，尝试通过网络请求获取
-      try {
-        const response = await uni.request({
-          url: 'https://api.ipify.org?format=json',
-          timeout: 3000,
-          withCredentials: false
-        })
-        if (response.data && typeof response.data === 'object' && 'ip' in response.data) {
-          localip.value = (response.data as any).ip
-        } else {
+      if (!ENABLE_NETWORK_PROBE) {
+        localip.value = '-'
+      } else {
+        try {
+          const response = await uni.request({
+            url: 'https://api.ipify.org?format=json',
+            timeout: 3000,
+            withCredentials: false
+          })
+          const data = response.data as { ip?: unknown } | null
+          if (data && typeof data === 'object' && typeof data.ip === 'string') {
+            localip.value = data.ip
+          } else {
+            localip.value = '-'
+          }
+        } catch (err) {
           localip.value = '-'
         }
-      } catch (err) {
-        localip.value = '-'
       }
     }
 
@@ -248,12 +300,18 @@ const getNetworkInfo = async () => {
 
     // 检测网络连接可用性
     checkInternetConnection()
-    // 检测 DNS
-    checkDnsAvailability()
-    // 检测网络延迟
-    checkNetworkLatency()
+
+    if (ENABLE_NETWORK_PROBE) {
+      // 检测 DNS
+      checkDnsAvailability()
+      // 检测网络延迟
+      checkNetworkLatency()
+    } else {
+      isDnsAvailable.value = networkType.value !== ''
+      networkLatency.value = null
+    }
   } catch (e) {
-    uni.showToast({
+    toast.show({
       title: '获取网络信息失败',
       icon: 'none'
     })
@@ -264,6 +322,11 @@ const getNetworkInfo = async () => {
 
 // 获取 WiFi 信息
 const getWifiInfo = async () => {
+  // #ifdef H5
+  wifiInfo.value = { SSID: 'H5 不支持', BSSID: '-' }
+  return
+  // #endif
+
   try {
     // 先启动 WiFi 模块
     if (typeof uni.startWifi === 'function') {
@@ -285,7 +348,7 @@ const getWifiInfo = async () => {
       wifiInfo.value = wifiInfoRes.wifi
       return
     }
-  } catch (e: any) {
+  } catch (e) {
     // 如果失败，检查是否是权限问题
     console.log('WiFi 获取失败:', e)
   }
@@ -301,13 +364,14 @@ const getWifiInfo = async () => {
     try {
       // 尝试请求权限
       const permissions = ['android.permission.ACCESS_FINE_LOCATION']
-      const requestPermissionsFn = (uni as any).requestPermissions
-      
+      const requestPermissionsFn = (uni as unknown as { requestPermissions?: RequestPermissionsFn })
+        .requestPermissions
+
       if (typeof requestPermissionsFn === 'function') {
         const res = await requestPermissionsFn({
           permissionID: permissions
         })
-        
+
         if (res?.granted?.length > 0) {
           // 权限获取成功，重新尝试
           try {
@@ -320,7 +384,7 @@ const getWifiInfo = async () => {
                 })
               })
             }
-            
+
             const retryRes = await uni.getConnectedWifi()
             if (retryRes && retryRes.wifi) {
               wifiInfo.value = retryRes.wifi
@@ -363,8 +427,8 @@ const getWifiSecurityStatus = (): string => {
   }
 
   // 检查是否有加密类型信息（某些 Android 版本）
-  if ((wifiInfo.value as any).encryptionType) {
-    const encType = (wifiInfo.value as any).encryptionType
+  if (wifiInfo.value.encryptionType) {
+    const encType = wifiInfo.value.encryptionType
     if (encType === 'NONE' || encType === 0) {
       return '未加密'
     }
@@ -372,8 +436,8 @@ const getWifiSecurityStatus = (): string => {
   }
 
   // 检查 signalStrength（某些版本用这个表示是否有加密）
-  if ((wifiInfo.value as any).level !== undefined) {
-    return (wifiInfo.value as any).level > 0 ? '已加密' : '未加密'
+  if (wifiInfo.value.level !== undefined) {
+    return wifiInfo.value.level > 0 ? '已加密' : '未加密'
   }
 
   // 默认返回未知
@@ -446,22 +510,16 @@ IP 地址: ${localip.value}
 连接状态: ${networkType.value ? '已连接' : '未连接'}
   `.trim()
 
-  uni.setClipboardData({
-    data: info,
-    success: function () {
-      uni.showToast({
-        title: '已复制网络信息',
-        duration: 1000
-      })
-    }
-  })
+  void copyText(info, '已复制网络信息')
 }
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
   padding: 0 0 40rpx 0;
 }
 
@@ -471,7 +529,7 @@ IP 地址: ${localip.value}
 
 /* 主状态卡片 */
 .main-status-card {
-  background: white;
+  background: $app-surface;
   border-radius: 24rpx;
   padding: 60rpx 40rpx;
   margin-bottom: 30rpx;
@@ -519,13 +577,13 @@ IP 地址: ${localip.value}
 
 .status-title {
   font-size: 40rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
 }
 
 .status-subtitle {
   font-size: 28rpx;
-  color: #666;
+  color: $app-text-secondary;
 }
 
 /* 快速信息卡片组 */
@@ -537,8 +595,8 @@ IP 地址: ${localip.value}
 }
 
 .quick-info-card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 30rpx;
   box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.08);
   display: flex;
@@ -558,24 +616,26 @@ IP 地址: ${localip.value}
 
 .quick-label {
   font-size: 24rpx;
-  color: #999;
+  color: $app-text-tertiary;
 }
 
 .quick-value {
   font-size: 28rpx;
-  font-weight: bold;
-  color: #667eea;
+  font-weight: 600;
+  color: $app-primary-color;
   word-break: break-all;
   text-align: center;
 }
 
 /* 详细信息卡片 */
 .detail-card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 40rpx;
   margin-bottom: 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2rpx 8rpx rgba(0, 0, 0, 0.04),
+    0 12rpx 32rpx rgba(0, 0, 0, 0.06);
 }
 
 .section-header {
@@ -584,7 +644,7 @@ IP 地址: ${localip.value}
   gap: 16rpx;
   margin-bottom: 30rpx;
   padding-bottom: 20rpx;
-  border-bottom: 3rpx solid #f0f0f0;
+  border-bottom: 3rpx solid $app-surface-muted;
 }
 
 .section-icon {
@@ -593,8 +653,8 @@ IP 地址: ${localip.value}
 
 .section-title {
   font-size: 32rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
 }
 
 .detail-list {
@@ -608,8 +668,8 @@ IP 地址: ${localip.value}
   justify-content: space-between;
   align-items: center;
   padding: 20rpx;
-  background: #f8f9fa;
-  border-radius: 12rpx;
+  background: $app-bg-primary;
+  border-radius: 20rpx;
   transition: all 0.3s;
 
   &:active {
@@ -619,14 +679,14 @@ IP 地址: ${localip.value}
 
 .detail-label {
   font-size: 28rpx;
-  color: #666;
+  color: $app-text-secondary;
   font-weight: 500;
 }
 
 .detail-value {
   font-size: 28rpx;
-  color: #333;
-  font-weight: bold;
+  color: $app-text-primary;
+  font-weight: 600;
   text-align: right;
   word-break: break-all;
   max-width: 60%;
@@ -634,11 +694,13 @@ IP 地址: ${localip.value}
 
 /* 网络诊断卡片 */
 .diagnosis-card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 40rpx;
   margin-bottom: 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2rpx 8rpx rgba(0, 0, 0, 0.04),
+    0 12rpx 32rpx rgba(0, 0, 0, 0.06);
 }
 
 .diagnosis-grid {
@@ -653,8 +715,8 @@ IP 地址: ${localip.value}
   align-items: center;
   gap: 12rpx;
   padding: 24rpx;
-  background: #f8f9fa;
-  border-radius: 16rpx;
+  background: $app-bg-primary;
+  border-radius: 20rpx;
   transition: all 0.3s;
 
   &:active {
@@ -677,7 +739,7 @@ IP 地址: ${localip.value}
       width: 24rpx;
       height: 24rpx;
       border-radius: 50%;
-      background: #5dbc4c;
+      background: $app-success-color;
       display: block;
     }
   }
@@ -701,7 +763,7 @@ IP 地址: ${localip.value}
       width: 24rpx;
       height: 24rpx;
       border-radius: 50%;
-      background: #d32f2f;
+      background: $app-danger-color;
       display: block;
     }
   }
@@ -709,14 +771,14 @@ IP 地址: ${localip.value}
 
 .diagnosis-label {
   font-size: 24rpx;
-  color: #999;
+  color: $app-text-tertiary;
   text-align: center;
 }
 
 .diagnosis-value {
   font-size: 26rpx;
-  color: #333;
-  font-weight: bold;
+  color: $app-text-primary;
+  font-weight: 600;
   text-align: center;
 }
 
@@ -726,52 +788,9 @@ IP 地址: ${localip.value}
   gap: 20rpx;
 }
 
-.action-btn {
+.action-btn-wrapper {
   flex: 1;
-  height: 96rpx;
-  border-radius: 16rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12rpx;
-  font-size: 30rpx;
-  font-weight: bold;
-  border: none;
-  transition: all 0.3s;
-
-  &.primary-btn {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    box-shadow: 0 8rpx 24rpx rgba(102, 126, 234, 0.4);
-
-    &:active {
-      transform: scale(0.98);
-      box-shadow: 0 4rpx 12rpx rgba(102, 126, 234, 0.3);
-    }
-
-    &:disabled {
-      opacity: 0.6;
-    }
-  }
-
-  &.secondary-btn {
-    background: white;
-    color: #667eea;
-    border: 3rpx solid #667eea;
-
-    &:active {
-      background: #f8f9ff;
-      transform: scale(0.98);
-    }
-  }
-}
-
-.btn-icon {
-  font-size: 36rpx;
-}
-
-.btn-text {
-  font-size: 30rpx;
+  min-width: 0;
 }
 
 @keyframes pulse {

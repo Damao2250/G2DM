@@ -1,57 +1,70 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <PageHeader title="🪓 反向决策器" subtitle="不替你选，而是一轮轮淘汰到只剩一个答案" />
 
     <view class="page-content">
-      <view class="card">
+      <AppCard padding="lg">
         <view class="card-title">候选项</view>
-        <textarea
-          class="textarea-input"
+        <AppTextarea
           v-model="optionsText"
           placeholder="每行一个选项，也支持逗号或 / 分隔，例如：火锅 / 烤肉 / 寿司 / 麻辣烫"
-        ></textarea>
+        />
         <view class="action-row">
-          <view class="minor-btn" @click="startDecider">开始淘汰</view>
-          <view class="minor-btn" @click="eliminateOne">继续淘汰</view>
-          <view class="minor-btn danger" @click="resetDecider">重置</view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="secondary" size="sm" block @click="startDecider"
+              >开始淘汰</AppButton
+            >
+          </view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="secondary" size="sm" block @click="eliminateOne"
+              >继续淘汰</AppButton
+            >
+          </view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="danger" size="sm" block @click="resetDecider">重置</AppButton>
+          </view>
         </view>
-      </view>
+      </AppCard>
 
-      <view v-if="remainingOptions.length > 0" class="card">
+      <AppCard v-if="remainingOptions.length > 0" padding="lg">
         <view class="card-title">当前剩余</view>
         <view class="options-list">
           <view v-for="option in remainingOptions" :key="option" class="option-chip">
             {{ option }}
           </view>
         </view>
-      </view>
+      </AppCard>
 
       <view v-if="winner" class="result-card">
         <text class="result-label">最后留下的是</text>
         <text class="result-value">{{ winner }}</text>
         <text class="result-desc">如果看到它时你突然松了一口气，说明你本来就更想选这个。</text>
         <view class="action-row">
-          <view class="minor-btn" @click="copyResult">复制结果</view>
-          <view class="minor-btn primary" @click="resetDecider">再来一次</view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="secondary" size="sm" block @click="copyResult">复制结果</AppButton>
+          </view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="primary" size="sm" block @click="resetDecider">再来一次</AppButton>
+          </view>
         </view>
       </view>
 
-      <view v-if="history.length > 0" class="card">
+      <AppCard v-if="history.length > 0" padding="lg">
         <view class="card-title">淘汰记录</view>
         <view v-for="item in history" :key="item.label" class="history-item">
           <text class="history-title">淘汰 {{ item.label }}</text>
           <text class="history-desc">{{ item.reason }}</text>
         </view>
-      </view>
+      </AppCard>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
 <route lang="json5">
 {
   style: {
-    navigationBarTitleText: '反向决策器',
-    enablePullDownRefresh: false
+    navigationBarTitleText: '反向决策器'
   }
 }
 </route>
@@ -68,9 +81,17 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import { toast } from '@/utils/feedback'
 import { computed, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import AppTextarea from '@/components/ui/AppTextarea.vue'
 import { recordPersonaSignal } from '@/utils/toolUsage'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 interface HistoryItem {
   label: string
@@ -97,8 +118,8 @@ const parseOptions = () => {
     new Set(
       optionsText.value
         .split('\n')
-        .flatMap(line => line.split(/[，,／/]/))
-        .map(item => item.trim())
+        .flatMap((line) => line.split(/[，,／/]/))
+        .map((item) => item.trim())
         .filter(Boolean)
     )
   )
@@ -108,7 +129,7 @@ const startDecider = () => {
   const parsedOptions = parseOptions()
 
   if (parsedOptions.length < 2) {
-    uni.showToast({
+    toast.show({
       title: '至少需要两个选项',
       icon: 'none'
     })
@@ -126,7 +147,7 @@ const eliminateOne = () => {
   }
 
   if (remainingOptions.value.length === 1) {
-    uni.showToast({
+    toast.show({
       title: '已经只剩最后一个了',
       icon: 'none'
     })
@@ -163,7 +184,7 @@ const copyResult = async () => {
       data: `反向决策器结果：${winner.value}`
     })
   } catch (error) {
-    uni.showToast({
+    toast.show({
       title: '复制失败',
       icon: 'none'
     })
@@ -172,9 +193,11 @@ const copyResult = async () => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
 }
 
 .page-content {
@@ -184,32 +207,17 @@ const copyResult = async () => {
   gap: 24rpx;
 }
 
-.card,
 .result-card {
-  background: #fff;
-  border-radius: 24rpx;
+  border-radius: $app-radius-lg;
   padding: 28rpx;
-  box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.06);
+  box-shadow: $app-shadow-soft;
 }
 
 .card-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: $app-text-primary;
   margin-bottom: 20rpx;
-}
-
-.textarea-input {
-  width: 100%;
-  min-height: 240rpx;
-  box-sizing: border-box;
-  border-radius: 18rpx;
-  border: 2rpx solid #e5e7eb;
-  background: #f9fafb;
-  padding: 24rpx;
-  font-size: 28rpx;
-  line-height: 1.7;
-  color: #111827;
 }
 
 .action-row {
@@ -218,24 +226,9 @@ const copyResult = async () => {
   margin-top: 20rpx;
 }
 
-.minor-btn {
+.action-btn-wrapper {
   flex: 1;
-  text-align: center;
-  padding: 18rpx 0;
-  border-radius: 18rpx;
-  background: #e0e7ff;
-  color: #4338ca;
-  font-size: 25rpx;
-}
-
-.minor-btn.primary {
-  background: #4338ca;
-  color: #fff;
-}
-
-.minor-btn.danger {
-  background: #fee2e2;
-  color: #dc2626;
+  min-width: 0;
 }
 
 .options-list {
@@ -246,14 +239,14 @@ const copyResult = async () => {
 
 .option-chip {
   padding: 16rpx 20rpx;
-  border-radius: 999rpx;
-  background: #f5f3ff;
-  color: #6d28d9;
+  border-radius: $app-radius-full;
+  background: $app-surface-muted;
+  color: $app-primary-color;
   font-size: 25rpx;
 }
 
 .result-card {
-  background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%);
+  background: linear-gradient(135deg, $app-primary-color 0%, $app-primary-dark 100%);
   color: #fff;
 }
 
@@ -278,7 +271,7 @@ const copyResult = async () => {
 
 .history-item {
   padding: 16rpx 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid $app-border;
 }
 
 .history-item:last-child {
@@ -288,14 +281,14 @@ const copyResult = async () => {
 .history-title {
   display: block;
   font-size: 26rpx;
-  color: #0f172a;
+  color: $app-text-primary;
 }
 
 .history-desc {
   display: block;
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #64748b;
+  color: $app-text-tertiary;
   line-height: 1.7;
 }
 </style>

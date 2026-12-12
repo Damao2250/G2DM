@@ -1,26 +1,18 @@
 import App from './App.vue'
 import './styles/theme.scss'
-
-// #ifndef VUE3
-// @ts-ignore
-import * as Vue from 'vue'
-import './uni.promisify.adaptor'
-// @ts-ignore
-Vue.config.productionTip = false
-App.mpType = 'app'
-// @ts-ignore
-const app = new Vue({
-  ...App
-})
-app.$mount()
-// #endif
-
-// #ifdef VUE3
 import { createSSRApp } from 'vue'
+import { installErrorHandler, installUniErrorHandler } from './utils/errorHandler'
+import { migrateStorage } from './utils/storage'
+
 export function createApp() {
+  migrateStorage()
+
   const app = createSSRApp(App)
+
+  installErrorHandler(app)
+  installUniErrorHandler()
+
   return {
     app
   }
 }
-// #endif

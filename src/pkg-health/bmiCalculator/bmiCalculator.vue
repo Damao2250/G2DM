@@ -1,26 +1,30 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <PageHeader title="⚖️ BMI计算器" subtitle="快速计算身体质量指数" />
 
     <view class="page-content">
-      <view class="form-group">
+      <AppCard padding="lg" class="form-group">
         <view class="input-item">
           <text class="label">身高 (cm)</text>
-          <input class="input" type="number" v-model="height" placeholder="请输入身高" @input="calculateBMI" />
+          <AppInput v-model="height" type="number" placeholder="请输入身高" @input="calculateBMI">
+            <template #suffix>cm</template>
+          </AppInput>
         </view>
         <view class="input-item">
           <text class="label">体重 (kg)</text>
-          <input class="input" type="number" v-model="weight" placeholder="请输入体重" @input="calculateBMI" />
+          <AppInput v-model="weight" type="number" placeholder="请输入体重" @input="calculateBMI">
+            <template #suffix>kg</template>
+          </AppInput>
         </view>
-      </view>
+      </AppCard>
 
-      <view v-if="bmi" class="result-card">
+      <AppCard v-if="bmi" padding="lg" class="result-card">
         <view class="bmi-value">{{ bmi }}</view>
         <view class="bmi-status" :class="statusClass">{{ status }}</view>
         <view class="bmi-range">标准范围: 18.5 - 24.9</view>
-      </view>
+      </AppCard>
 
-      <view class="info-card">
+      <AppCard padding="lg" class="info-card">
         <view class="title">BMI 指数分类</view>
         <view class="table">
           <view class="row header">
@@ -44,16 +48,16 @@
             <view class="col">≥ 30</view>
           </view>
         </view>
-      </view>
+      </AppCard>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
 <route lang="json5">
 {
   style: {
-    navigationBarTitleText: 'BMI计算器',
-    enablePullDownRefresh: false
+    navigationBarTitleText: 'BMI计算器'
   }
 }
 </route>
@@ -70,8 +74,15 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import { toast } from '@/utils/feedback'
 import { ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import AppInput from '@/components/ui/AppInput.vue'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 const height = ref('')
 const weight = ref('')
@@ -116,7 +127,7 @@ const calculateBMI = () => {
     Number.isNaN(weightValue) ||
     weightValue <= 0
   ) {
-    uni.showToast({
+    toast.show({
       title: '请输入有效的身高和体重',
       icon: 'none'
     })
@@ -133,9 +144,11 @@ const calculateBMI = () => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background-color: #f8f8f8;
+  background-color: $app-bg-primary;
 }
 
 .page-content {
@@ -143,11 +156,7 @@ const calculateBMI = () => {
 }
 
 .form-group {
-  background: #fff;
-  padding: 30rpx;
-  border-radius: 16rpx;
   margin-bottom: 30rpx;
-  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.05);
 
   .input-item {
     margin-bottom: 30rpx;
@@ -158,35 +167,21 @@ const calculateBMI = () => {
 
     .label {
       font-size: 28rpx;
-      color: #666;
+      color: $app-text-secondary;
       display: block;
       margin-bottom: 10rpx;
-    }
-
-    .input {
-      height: 80rpx;
-      line-height: 80rpx;
-      border-radius: 8rpx;
-      border: 2rpx solid #eee;
-      padding: 0 20rpx;
-      font-size: 32rpx;
-      vertical-align: middle;
     }
   }
 }
 
 .result-card {
-  background: #fff;
-  padding: 40rpx;
-  border-radius: 16rpx;
   text-align: center;
   margin-bottom: 30rpx;
-  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.05);
 
   .bmi-value {
     font-size: 80rpx;
-    font-weight: bold;
-    color: #333;
+    font-weight: 600;
+    color: $app-text-primary;
     line-height: 1;
   }
 
@@ -196,37 +191,32 @@ const calculateBMI = () => {
     font-weight: 500;
 
     &.underweight {
-      color: #f1c40f;
+      color: $app-warning-color;
     }
 
     &.normal {
-      color: #2ecc71;
+      color: $app-success-color;
     }
 
     &.overweight {
-      color: #e67e22;
+      color: $app-warning-color;
     }
 
     &.obese {
-      color: #e74c3c;
+      color: $app-danger-color;
     }
   }
 
   .bmi-range {
     font-size: 24rpx;
-    color: #999;
+    color: $app-text-tertiary;
   }
 }
 
 .info-card {
-  background: #fff;
-  padding: 30rpx;
-  border-radius: 16rpx;
-  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.05);
-
   .title {
     font-size: 30rpx;
-    font-weight: bold;
+    font-weight: 600;
     margin-bottom: 20rpx;
   }
 
@@ -234,17 +224,17 @@ const calculateBMI = () => {
     .row {
       display: flex;
       padding: 20rpx 0;
-      border-bottom: 2rpx solid #f0f0f0;
+      border-bottom: 2rpx solid $app-border;
       font-size: 26rpx;
 
       &.header {
-        font-weight: bold;
-        color: #666;
+        font-weight: 600;
+        color: $app-text-secondary;
       }
 
       &.highlight {
-        background-color: rgba(46, 204, 113, 0.1);
-        color: #2ecc71;
+        background-color: $app-success-soft;
+        color: $app-success-color;
       }
 
       .col {

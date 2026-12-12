@@ -1,5 +1,5 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <!-- 页面头部 -->
     <PageHeader title="💑 配对缘分计算" subtitle="测测你们的匹配度" />
 
@@ -7,42 +7,31 @@
     <view class="page-content">
       <!-- 输入区域 -->
       <view class="input-section">
-        <view class="input-card">
+        <AppCard padding="lg">
           <view class="input-item">
             <text class="input-label">你的名字</text>
-            <view class="input-wrapper">
-              <input 
-                v-model="yourName" 
-                type="text" 
-                placeholder="请输入名字"
-                class="input-field"
-                maxlength="10"
-              />
-              <view v-if="yourName" class="clear-btn" @click="yourName = ''">✕</view>
-            </view>
+            <AppInput v-model="yourName" placeholder="请输入名字" :maxlength="10" clearable />
           </view>
 
           <view class="divider"></view>
 
           <view class="input-item">
             <text class="input-label">TA的名字</text>
-            <view class="input-wrapper">
-              <input 
-                v-model="theirName" 
-                type="text" 
-                placeholder="请输入名字"
-                class="input-field"
-                maxlength="10"
-              />
-              <view v-if="theirName" class="clear-btn" @click="theirName = ''">✕</view>
-            </view>
+            <AppInput v-model="theirName" placeholder="请输入名字" :maxlength="10" clearable />
           </view>
 
-          <button class="calculate-btn" @click="calculateMatch" :disabled="!yourName || !theirName">
-            <text class="btn-icon">{{ showResult ? '🔄' : '✨' }}</text>
-            <text class="btn-text">{{ showResult ? '重新测试' : '开始测试' }}</text>
-          </button>
-        </view>
+          <AppButton
+            class="submit-btn"
+            variant="primary"
+            size="lg"
+            block
+            :icon="showResult ? 'refresh' : 'star'"
+            :disabled="!yourName || !theirName"
+            @click="calculateMatch"
+          >
+            {{ showResult ? '重新测试' : '开始测试' }}
+          </AppButton>
+        </AppCard>
       </view>
 
       <!-- 结果展示 -->
@@ -146,6 +135,7 @@
         </view>
       </view>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
@@ -162,8 +152,15 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
 import { ref, computed } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import AppInput from '@/components/ui/AppInput.vue'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 const yourName = ref('')
 const theirName = ref('')
@@ -175,7 +172,9 @@ const soundScore = ref(0)
 const meaningScore = ref(0)
 
 const matchScore = computed(() => {
-  return Math.round((strokeScore.value + wuxingScore.value + soundScore.value + meaningScore.value) / 4)
+  return Math.round(
+    (strokeScore.value + wuxingScore.value + soundScore.value + meaningScore.value) / 4
+  )
 })
 
 const ratingText = computed(() => {
@@ -213,8 +212,8 @@ const getHashScore = (str: string): number => {
   let hash = 0
   for (let i = 0; i < str.length; i++) {
     const char = str.charCodeAt(i)
-    hash = ((hash << 5) - hash) + char
-    hash = hash & hash // Convert to 32bit integer
+    hash = (hash << 5) - hash + char
+    hash |= 0 // 强制转为 32 位整数
   }
   return Math.abs(hash)
 }
@@ -245,8 +244,8 @@ const calculateWuxingScore = (): number => {
 const calculateSoundScore = (): number => {
   const combined = yourName.value + theirName.value
   const hash = getHashScore(combined + 'sound')
-  
-  // 检查谐音（同音字）
+
+  // 检查字符重合（近似音韵加分）
   let soundBonus = 0
   for (let i = 0; i < yourName.value.length; i++) {
     for (let j = 0; j < theirName.value.length; j++) {
@@ -255,7 +254,7 @@ const calculateSoundScore = (): number => {
       }
     }
   }
-  
+
   const baseScore = (hash % 40) + 60
   return Math.min(100, baseScore + soundBonus)
 }
@@ -275,9 +274,9 @@ const calculateMatch = () => {
   wuxingScore.value = calculateWuxingScore()
   soundScore.value = calculateSoundScore()
   meaningScore.value = calculateMeaningScore()
-  
+
   showResult.value = true
-  
+
   // 滚动到结果位置
   setTimeout(() => {
     uni.pageScrollTo({
@@ -289,9 +288,11 @@ const calculateMatch = () => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: linear-gradient(135deg, #fff5f7 0%, #f5f0ff 100%);
+  background: linear-gradient(135deg, $app-bg-primary 0%, $app-bg-primary 100%);
   padding: 0 0 40rpx 0;
 }
 
@@ -302,13 +303,6 @@ const calculateMatch = () => {
 /* 输入区域 */
 .input-section {
   margin-bottom: 30rpx;
-}
-
-.input-card {
-  background: white;
-  border-radius: 20rpx;
-  padding: 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
 }
 
 .input-item {
@@ -322,85 +316,19 @@ const calculateMatch = () => {
 .input-label {
   display: block;
   font-size: 28rpx;
-  color: #666;
+  color: $app-text-secondary;
   font-weight: 500;
   margin-bottom: 12rpx;
 }
 
-.input-field {
-  width: 100%;
-  padding: 14rpx 16rpx;
-  font-size: 32rpx;
-  border: 2rpx solid #e8d7ff;
-  border-radius: 12rpx;
-  background: #faf8ff;
-  height: 64rpx;
-
-  &:focus {
-    border-color: #c99ddc;
-    background: white;
-  }
-}
-
-.input-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.input-wrapper .input-field {
-  padding-right: 40rpx;
-}
-
-.clear-btn {
-  position: absolute;
-  right: 12rpx;
-  width: 28rpx;
-  height: 28rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #999;
-  font-size: 20rpx;
-}
-
 .divider {
   height: 2rpx;
-  background: linear-gradient(90deg, transparent, #e8d7ff, transparent);
+  background: linear-gradient(90deg, transparent, $app-border, transparent);
   margin: 24rpx 0;
 }
 
-.calculate-btn {
-  width: 100%;
-  height: 88rpx;
+.submit-btn {
   margin-top: 24rpx;
-  border: none;
-  border-radius: 16rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  font-size: 32rpx;
-  font-weight: bold;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12rpx;
-
-  &:active:not(:disabled) {
-    opacity: 0.9;
-    transform: scale(0.98);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-  }
-}
-
-.btn-icon {
-  font-size: 36rpx;
-}
-
-.btn-text {
-  font-size: 32rpx;
 }
 
 /* 结果区域 */
@@ -409,11 +337,13 @@ const calculateMatch = () => {
 }
 
 .match-card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 40rpx 30rpx;
   margin-bottom: 24rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2rpx 8rpx rgba(0, 0, 0, 0.04),
+    0 12rpx 32rpx rgba(0, 0, 0, 0.06);
   text-align: center;
 }
 
@@ -427,13 +357,13 @@ const calculateMatch = () => {
 
 .match-label {
   font-size: 28rpx;
-  color: #999;
+  color: $app-text-tertiary;
 }
 
 .match-value {
   font-size: 56rpx;
-  font-weight: bold;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  font-weight: 600;
+  background: linear-gradient(135deg, $app-primary-color 0%, $app-primary-dark 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -441,7 +371,7 @@ const calculateMatch = () => {
 .progress-bar {
   width: 100%;
   height: 16rpx;
-  background: #f0f0f0;
+  background: $app-surface-muted;
   border-radius: 8rpx;
   overflow: hidden;
   margin-bottom: 24rpx;
@@ -449,7 +379,7 @@ const calculateMatch = () => {
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(90deg, $app-primary-color 0%, $app-primary-dark 100%);
   border-radius: 8rpx;
   transition: width 0.6s ease;
 }
@@ -468,35 +398,37 @@ const calculateMatch = () => {
 
 .rating-text {
   font-size: 36rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
 }
 
 .advice {
   font-size: 28rpx;
-  color: #666;
+  color: $app-text-secondary;
   line-height: 1.6;
   margin-top: 20rpx;
   padding-top: 20rpx;
-  border-top: 1rpx solid #f0f0f0;
+  border-top: 1rpx solid $app-surface-muted;
 }
 
 /* 详细分析 */
 .analysis-card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 30rpx;
   margin-bottom: 24rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2rpx 8rpx rgba(0, 0, 0, 0.04),
+    0 12rpx 32rpx rgba(0, 0, 0, 0.06);
 }
 
 .analysis-title {
   font-size: 32rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
   margin-bottom: 20rpx;
   padding-bottom: 16rpx;
-  border-bottom: 2rpx solid #f0f0f0;
+  border-bottom: 2rpx solid $app-surface-muted;
 }
 
 .analysis-item {
@@ -504,7 +436,7 @@ const calculateMatch = () => {
   justify-content: space-between;
   align-items: center;
   padding: 18rpx 0;
-  border-bottom: 1rpx solid #f5f5f5;
+  border-bottom: 1rpx solid $app-bg-primary;
   gap: 16rpx;
 
   &:last-child {
@@ -514,7 +446,7 @@ const calculateMatch = () => {
 
 .analysis-label {
   font-size: 28rpx;
-  color: #666;
+  color: $app-text-secondary;
   min-width: 70rpx;
 }
 
@@ -528,39 +460,41 @@ const calculateMatch = () => {
 .mini-progress {
   flex: 1;
   height: 8rpx;
-  background: #f0f0f0;
+  background: $app-surface-muted;
   border-radius: 4rpx;
   overflow: hidden;
 }
 
 .mini-fill {
   height: 100%;
-  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(90deg, $app-primary-color 0%, $app-primary-dark 100%);
   border-radius: 4rpx;
   transition: width 0.6s ease;
 }
 
 .analysis-value {
   font-size: 28rpx;
-  font-weight: bold;
-  color: #764ba2;
+  font-weight: 600;
+  color: $app-primary-dark;
   min-width: 45rpx;
   text-align: right;
 }
 
 /* 名字展示 */
 .names-card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 30rpx;
   margin-bottom: 24rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2rpx 8rpx rgba(0, 0, 0, 0.04),
+    0 12rpx 32rpx rgba(0, 0, 0, 0.06);
 }
 
 .names-title {
   font-size: 32rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
   margin-bottom: 24rpx;
   text-align: center;
 }
@@ -575,8 +509,8 @@ const calculateMatch = () => {
 .name-box {
   flex: 1;
   padding: 20rpx;
-  background: #f0f4ff;
-  border-radius: 16rpx;
+  background: $app-bg-primary;
+  border-radius: 20rpx;
   text-align: center;
   border: 2rpx solid #e0e8ff;
 }
@@ -584,15 +518,15 @@ const calculateMatch = () => {
 .name-label {
   display: block;
   font-size: 24rpx;
-  color: #999;
+  color: $app-text-tertiary;
   margin-bottom: 8rpx;
 }
 
 .name-value {
   display: block;
   font-size: 36rpx;
-  font-weight: bold;
-  color: #667eea;
+  font-weight: 600;
+  color: $app-primary-color;
 }
 
 .heart {
@@ -608,7 +542,7 @@ const calculateMatch = () => {
   gap: 8rpx;
   padding: 20rpx 0;
   font-size: 26rpx;
-  color: #999;
+  color: $app-text-tertiary;
 }
 
 .tips-icon {
@@ -618,17 +552,17 @@ const calculateMatch = () => {
 
 /* 说明 */
 .tips-section {
-  background: white;
-  border-radius: 16rpx;
+  background: $app-surface;
+  border-radius: 20rpx;
   padding: 24rpx;
-  border-left: 4rpx solid #764ba2;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+  border-left: 4rpx solid $app-primary-dark;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
 }
 
 .tips-title {
   font-size: 28rpx;
   font-weight: 600;
-  color: #333;
+  color: $app-text-primary;
   margin-bottom: 16rpx;
 }
 
@@ -641,7 +575,7 @@ const calculateMatch = () => {
 .tip-item {
   font-size: 24rpx;
   line-height: 1.6;
-  color: #666;
+  color: $app-text-secondary;
 }
 
 @keyframes slideUp {
@@ -656,7 +590,8 @@ const calculateMatch = () => {
 }
 
 @keyframes heartBeat {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(1);
   }
   25% {
@@ -668,7 +603,8 @@ const calculateMatch = () => {
 }
 
 @keyframes bounce {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0);
   }
   50% {

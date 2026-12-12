@@ -1,5 +1,5 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <PageHeader title="🧭 方向彩蛋" subtitle="朝向不同方向会解锁不同房间，放平还能开小游戏" />
 
     <view class="page-content">
@@ -45,14 +45,14 @@
         <view class="guess-result">{{ guessResult || '开始猜吧。' }}</view>
       </view>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
 <route lang="json5">
 {
   style: {
-    navigationBarTitleText: '方向彩蛋',
-    enablePullDownRefresh: false
+    navigationBarTitleText: '方向彩蛋'
   }
 }
 </route>
@@ -69,10 +69,25 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { createSensorApi, getDirectionName, getTiltFromAxes, registerAccelerometerListener, registerCompassListener, startAccelerometerSensor, startCompassSensor, stopAccelerometerSensor, stopCompassSensor, type SensorAxes } from '../utils/motionSensor'
+import {
+  createSensorApi,
+  getDirectionName,
+  getTiltFromAxes,
+  registerAccelerometerListener,
+  registerCompassListener,
+  startAccelerometerSensor,
+  startCompassSensor,
+  stopAccelerometerSensor,
+  stopCompassSensor,
+  type SensorAxes
+} from '@/utils/motionSensor'
 import { recordPersonaSignal } from '@/utils/toolUsage'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 type RoomId = 'north' | 'east' | 'south' | 'west'
 
@@ -187,9 +202,11 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
 }
 
 .page-content {
@@ -200,14 +217,14 @@ onBeforeUnmount(() => {
 }
 
 .card {
-  background: #fff;
+  background: $app-surface;
   border-radius: 24rpx;
   padding: 28rpx;
-  box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.06);
+  box-shadow: 0 8rpx 24rpx rgba(22, 24, 29, 0.06);
 }
 
 .status-card {
-  background: linear-gradient(135deg, #0f766e 0%, #0ea5e9 100%);
+  background: linear-gradient(135deg, $app-primary-color 0%, $app-primary-color 100%);
   color: #fff;
 }
 
@@ -238,7 +255,7 @@ onBeforeUnmount(() => {
 .card-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: $app-text-primary;
   margin-bottom: 20rpx;
 }
 
@@ -246,8 +263,8 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 20rpx;
   align-items: flex-start;
-  background: #f8fafc;
-  border-radius: 20rpx;
+  background: $app-bg-primary;
+  border-radius: 28rpx;
   padding: 22rpx;
 }
 
@@ -263,7 +280,7 @@ onBeforeUnmount(() => {
   display: block;
   font-size: 30rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: $app-text-primary;
 }
 
 .room-desc {
@@ -271,7 +288,7 @@ onBeforeUnmount(() => {
   margin-top: 10rpx;
   font-size: 24rpx;
   line-height: 1.8;
-  color: #475569;
+  color: $app-text-secondary;
 }
 
 .unlock-list {
@@ -284,14 +301,14 @@ onBeforeUnmount(() => {
   padding: 14rpx 18rpx;
   border-radius: 999rpx;
   background: #dcfce7;
-  color: #166534;
+  color: $app-success-color;
   font-size: 24rpx;
 }
 
 .mini-game-text {
   font-size: 24rpx;
   line-height: 1.8;
-  color: #475569;
+  color: $app-text-secondary;
 }
 
 .guess-grid {
@@ -305,14 +322,14 @@ onBeforeUnmount(() => {
   text-align: center;
   padding: 24rpx 0;
   border-radius: 18rpx;
-  background: #ede9fe;
-  color: #6d28d9;
+  background: rgba(0, 122, 255, 0.12);
+  color: $app-primary-color;
   font-size: 30rpx;
   font-weight: 600;
 }
 
 .guess-result {
   font-size: 24rpx;
-  color: #334155;
+  color: $app-text-secondary;
 }
 </style>

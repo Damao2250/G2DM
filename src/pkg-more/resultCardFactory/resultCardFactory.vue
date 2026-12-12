@@ -1,9 +1,9 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <PageHeader title="🖼️ 结果卡片工厂" subtitle="把结果包装成一张带氛围感的分享卡片" />
 
     <view class="page-content">
-      <view class="card">
+      <AppCard padding="lg">
         <view class="card-title">卡片模板</view>
         <view class="template-grid">
           <view
@@ -16,28 +16,38 @@
             {{ template.icon }} {{ template.title }}
           </view>
         </view>
-      </view>
+      </AppCard>
 
-      <view class="card">
+      <AppCard padding="lg">
         <view class="card-title">卡片内容</view>
-        <input class="text-input" v-model="cardTitle" placeholder="卡片标题，例如：距离旅行还剩" />
-        <input class="text-input" v-model="cardValue" placeholder="核心结果，例如：03 天" />
-        <textarea class="textarea-input" v-model="cardSummary" maxlength="120" placeholder="补充描述，例如：坚持住，明天就能放假了。"></textarea>
-        <input class="text-input" v-model="cardFooter" placeholder="页脚，例如：DM工具箱 · 结果卡片工厂" />
-        <view class="footer-toggle" @click="toggleCardFooter">
+        <AppInput
+          v-model="cardTitle"
+          class="field-spacing"
+          placeholder="卡片标题，例如：距离旅行还剩"
+        />
+        <AppInput v-model="cardValue" class="field-spacing" placeholder="核心结果，例如：03 天" />
+        <AppTextarea
+          v-model="cardSummary"
+          class="field-spacing"
+          :maxlength="120"
+          placeholder="补充描述，例如：坚持住，明天就能放假了。"
+        />
+        <AppInput
+          v-model="cardFooter"
+          class="field-spacing"
+          placeholder="页脚，例如：DM工具箱 · 结果卡片工厂"
+        />
+        <view class="footer-toggle">
           <view class="footer-toggle-copy">
             <text class="footer-toggle-title">导出时显示页脚</text>
             <text class="footer-toggle-desc">关闭后，预览、图片和复制文案都不会带页脚</text>
           </view>
-          <view class="toggle-switch">
-            <view class="switch-bg" :class="{ active: showCardFooter }">
-              <view class="switch-dot"></view>
-            </view>
-            <text class="switch-label">{{ showCardFooter ? '显示' : '隐藏' }}</text>
-          </view>
+          <switch :checked="showCardFooter" color="var(--app-primary)" @change="toggleCardFooter" />
         </view>
-        <button class="primary-btn" @click="generateCard">生成卡片图</button>
-      </view>
+        <AppButton variant="primary" size="lg" block icon="image" @click="generateCard">
+          生成卡片图
+        </AppButton>
+      </AppCard>
 
       <view class="preview-card" :style="{ background: currentTemplate.preview }">
         <text class="preview-icon">{{ currentTemplate.icon }}</text>
@@ -47,25 +57,36 @@
         <text v-if="showCardFooter" class="preview-footer">{{ cardFooter }}</text>
       </view>
 
-      <canvas canvas-id="resultCardCanvas" class="hidden-canvas"></canvas>
+      <canvas
+        canvas-id="resultCardCanvas"
+        class="hidden-canvas"
+        :width="CANVAS_WIDTH"
+        :height="CANVAS_HEIGHT"
+      ></canvas>
 
-      <view v-if="cardImage" class="card">
+      <AppCard v-if="cardImage" padding="lg">
         <view class="card-title">导出结果</view>
         <image class="card-image" :src="cardImage" mode="widthFix"></image>
         <view class="action-row">
-          <view class="minor-btn" @click="copyCardText">复制文案</view>
-          <view class="minor-btn primary" @click="saveCardImage">保存图片</view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="secondary" size="sm" block @click="copyCardText"
+              >复制文案</AppButton
+            >
+          </view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="primary" size="sm" block @click="saveCardImage">保存图片</AppButton>
+          </view>
         </view>
-      </view>
+      </AppCard>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
 <route lang="json5">
 {
   style: {
-    navigationBarTitleText: '结果卡片工厂',
-    enablePullDownRefresh: false
+    navigationBarTitleText: '结果卡片工厂'
   }
 }
 </route>
@@ -82,11 +103,26 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import { toast } from '@/utils/feedback'
 import { computed, onMounted, ref, watch } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import AppInput from '@/components/ui/AppInput.vue'
+import AppTextarea from '@/components/ui/AppTextarea.vue'
 import dayjs from '@/utils/dayjs'
-import { drawRoundedRect, exportCanvasImage, flushCanvasDraw, getErrorMessage, wrapCanvasText } from '../utils/canvasTools'
+import {
+  drawRoundedRect,
+  exportCanvasImage,
+  flushCanvasDraw,
+  getErrorMessage,
+  wrapCanvasText
+} from '../utils/canvasTools'
 import { recordPersonaSignal } from '@/utils/toolUsage'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 interface CardTemplate {
   id: string
@@ -134,16 +170,16 @@ const templateOptions: CardTemplate[] = [
     id: 'countdown',
     title: '倒数日',
     icon: '📅',
-    preview: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
-    colors: ['#4f46e5', '#7c3aed'],
+    preview: 'linear-gradient(135deg, #007aff 0%, #0062cc 100%)',
+    colors: ['#007aff', '#0062cc'],
     defaults: getCountdownDefaults()
   },
   {
     id: 'birthday',
     title: '生日 / 星座',
     icon: '🎂',
-    preview: 'linear-gradient(135deg, #ec4899 0%, #f97316 100%)',
-    colors: ['#ec4899', '#f97316'],
+    preview: 'linear-gradient(135deg, #b45309 0%, #f97316 100%)',
+    colors: ['#b45309', '#f97316'],
     defaults: {
       title: '下一次生日',
       value: '还剩 126 天',
@@ -155,8 +191,8 @@ const templateOptions: CardTemplate[] = [
     id: 'decision',
     title: '随机决策',
     icon: '🎴',
-    preview: 'linear-gradient(135deg, #0f766e 0%, #16a34a 100%)',
-    colors: ['#0f766e', '#16a34a'],
+    preview: 'linear-gradient(135deg, #007aff 0%, #16a34a 100%)',
+    colors: ['#007aff', '#16a34a'],
     defaults: {
       title: '今日随机结果',
       value: '火锅局',
@@ -188,11 +224,11 @@ const showCardFooter = ref(true)
 const cardImage = ref('')
 
 const currentTemplate = computed(() => {
-  return templateOptions.find(item => item.id === selectedTemplateId.value) || templateOptions[0]
+  return templateOptions.find((item) => item.id === selectedTemplateId.value) || templateOptions[0]
 })
 
 const applyTemplate = (templateId: string) => {
-  const template = templateOptions.find(item => item.id === templateId)
+  const template = templateOptions.find((item) => item.id === templateId)
 
   if (!template) {
     return
@@ -215,7 +251,7 @@ const formatDateTime24Hour = () => {
   return dayjs().format('YYYY-MM-DD HH:mm:ss')
 }
 
-const measureCanvasText = (ctx: any, text: string, fontSize: number) => {
+const measureCanvasText = (ctx: UniNamespace.CanvasContext, text: string, fontSize: number) => {
   const measured = ctx.measureText?.(text)
 
   if (typeof measured?.width === 'number') {
@@ -225,7 +261,12 @@ const measureCanvasText = (ctx: any, text: string, fontSize: number) => {
   return text.length * fontSize * 0.55
 }
 
-const ellipsizeCanvasText = (ctx: any, text: string, maxWidth: number, fontSize: number) => {
+const ellipsizeCanvasText = (
+  ctx: UniNamespace.CanvasContext,
+  text: string,
+  maxWidth: number,
+  fontSize: number
+) => {
   const normalizedText = text.trim()
 
   if (!normalizedText || measureCanvasText(ctx, normalizedText, fontSize) <= maxWidth) {
@@ -247,7 +288,7 @@ const ellipsizeCanvasText = (ctx: any, text: string, maxWidth: number, fontSize:
 }
 
 const fitCanvasSingleLine = (
-  ctx: any,
+  ctx: UniNamespace.CanvasContext,
   text: string,
   maxWidth: number,
   initialFontSize: number,
@@ -264,13 +305,16 @@ const fitCanvasSingleLine = (
 
   return {
     fontSize,
-    text: measureCanvasText(ctx, text, fontSize) <= maxWidth ? text : ellipsizeCanvasText(ctx, text, maxWidth, fontSize)
+    text:
+      measureCanvasText(ctx, text, fontSize) <= maxWidth
+        ? text
+        : ellipsizeCanvasText(ctx, text, maxWidth, fontSize)
   }
 }
 
 const generateCard = async () => {
   if (!cardTitle.value.trim() || !cardValue.value.trim()) {
-    uni.showToast({
+    toast.show({
       title: '标题和结果不能为空',
       icon: 'none'
     })
@@ -278,9 +322,7 @@ const generateCard = async () => {
   }
 
   try {
-    uni.showLoading({
-      title: '绘制中...'
-    })
+    toast.loading('绘制中...')
 
     const ctx = uni.createCanvasContext(CANVAS_ID)
     const gradient = ctx.createLinearGradient(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
@@ -309,7 +351,11 @@ const generateCard = async () => {
 
     ctx.setFillStyle('rgba(255,255,255,0.92)')
     ctx.setFontSize(30)
-    const summaryLines = wrapCanvasText(ctx, cardSummary.value || '把结果做成一张卡，方便分享给别人。', 560).slice(0, 4)
+    const summaryLines = wrapCanvasText(
+      ctx,
+      cardSummary.value || '把结果做成一张卡，方便分享给别人。',
+      560
+    ).slice(0, 4)
     summaryLines.forEach((line, index) => {
       ctx.fillText(line, 66, 450 + index * 52)
     })
@@ -329,17 +375,17 @@ const generateCard = async () => {
     cardImage.value = await exportCanvasImage(CANVAS_ID, CANVAS_WIDTH, CANVAS_HEIGHT)
     recordPersonaSignal('result-card-export', selectedTemplateId.value)
 
-    uni.showToast({
+    toast.show({
       title: '卡片已生成',
       icon: 'success'
     })
   } catch (error) {
-    uni.showToast({
+    toast.show({
       title: getErrorMessage(error, '卡片生成失败'),
       icon: 'none'
     })
   } finally {
-    uni.hideLoading()
+    toast.hide()
   }
 }
 
@@ -358,7 +404,7 @@ const copyCardText = async () => {
       data: cardText
     })
   } catch (error) {
-    uni.showToast({
+    toast.show({
       title: '复制失败',
       icon: 'none'
     })
@@ -370,17 +416,29 @@ const saveCardImage = async () => {
     return
   }
 
+  // #ifdef H5
+  const link = document.createElement('a')
+  link.href = cardImage.value
+  link.download = `dm-result-card-${Date.now()}.png`
+  link.click()
+  toast.show({
+    title: '已开始下载',
+    icon: 'success'
+  })
+  return
+  // #endif
+
   try {
     await uni.saveImageToPhotosAlbum({
       filePath: cardImage.value
     })
 
-    uni.showToast({
+    toast.show({
       title: '已保存到相册',
       icon: 'success'
     })
   } catch (error) {
-    uni.showToast({
+    toast.show({
       title: '保存失败',
       icon: 'none'
     })
@@ -397,9 +455,11 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
 }
 
 .page-content {
@@ -409,17 +469,10 @@ onMounted(() => {
   gap: 24rpx;
 }
 
-.card {
-  background: #fff;
-  border-radius: 24rpx;
-  padding: 28rpx;
-  box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.06);
-}
-
 .card-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: $app-text-primary;
   margin-bottom: 20rpx;
 }
 
@@ -431,50 +484,19 @@ onMounted(() => {
 
 .template-item {
   padding: 16rpx 20rpx;
-  border-radius: 18rpx;
+  border-radius: $app-radius-md;
   font-size: 25rpx;
-  color: #4338ca;
-  background: #eef2ff;
+  color: $app-primary-color;
+  background: $app-surface-muted;
 }
 
 .template-item.active {
-  background: #4338ca;
+  background: $app-primary-color;
   color: #fff;
 }
 
-.text-input,
-.textarea-input {
-  width: 100%;
-  box-sizing: border-box;
-  border-radius: 18rpx;
-  border: 2rpx solid #e5e7eb;
-  background: #f9fafb;
-  font-size: 28rpx;
-  color: #111827;
+.field-spacing {
   margin-bottom: 18rpx;
-}
-
-.text-input {
-  min-height: 96rpx;
-  height: 96rpx;
-  padding: 0 24rpx;
-  line-height: 96rpx;
-}
-
-.textarea-input {
-  min-height: 220rpx;
-  padding: 24rpx;
-  line-height: 1.7;
-}
-
-.primary-btn {
-  width: 100%;
-  border: none;
-  border-radius: 18rpx;
-  background: linear-gradient(135deg, #4338ca 0%, #7c3aed 100%);
-  color: #fff;
-  font-size: 30rpx;
-  padding: 24rpx 0;
 }
 
 .footer-toggle {
@@ -484,9 +506,9 @@ onMounted(() => {
   gap: 18rpx;
   padding: 22rpx 24rpx;
   margin-bottom: 18rpx;
-  border-radius: 18rpx;
-  background: #f8fafc;
-  border: 2rpx solid #e5e7eb;
+  border-radius: $app-radius-md;
+  background: $app-surface-muted;
+  border: 2rpx solid $app-border;
 }
 
 .footer-toggle-copy {
@@ -496,7 +518,7 @@ onMounted(() => {
 .footer-toggle-title {
   display: block;
   font-size: 28rpx;
-  color: #111827;
+  color: $app-text-primary;
   font-weight: 600;
 }
 
@@ -505,51 +527,14 @@ onMounted(() => {
   margin-top: 8rpx;
   font-size: 23rpx;
   line-height: 1.6;
-  color: #6b7280;
-}
-
-.toggle-switch {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  flex-shrink: 0;
-}
-
-.switch-bg {
-  width: 56rpx;
-  height: 32rpx;
-  border-radius: 16rpx;
-  background: #d1d5db;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 2rpx;
-  transition: all 0.3s ease;
-}
-
-.switch-bg.active {
-  background: #4338ca;
-  justify-content: flex-end;
-}
-
-.switch-dot {
-  width: 28rpx;
-  height: 28rpx;
-  border-radius: 50%;
-  background: #fff;
-}
-
-.switch-label {
-  min-width: 48rpx;
-  font-size: 24rpx;
-  color: #4b5563;
+  color: $app-text-tertiary;
 }
 
 .preview-card {
-  border-radius: 26rpx;
+  border-radius: $app-radius-lg;
   padding: 34rpx;
   color: #fff;
-  box-shadow: 0 12rpx 32rpx rgba(79, 70, 229, 0.18);
+  box-shadow: $app-shadow-card;
 }
 
 .preview-icon {
@@ -596,8 +581,8 @@ onMounted(() => {
 .card-image {
   display: block;
   width: 100%;
-  border-radius: 20rpx;
-  background: #f8fafc;
+  border-radius: 28rpx;
+  background: $app-bg-primary;
   overflow: hidden;
 }
 
@@ -607,18 +592,8 @@ onMounted(() => {
   margin-top: 22rpx;
 }
 
-.minor-btn {
+.action-btn-wrapper {
   flex: 1;
-  text-align: center;
-  padding: 18rpx 0;
-  border-radius: 18rpx;
-  background: #e0e7ff;
-  color: #4338ca;
-  font-size: 26rpx;
-}
-
-.minor-btn.primary {
-  background: #4338ca;
-  color: #fff;
+  min-width: 0;
 }
 </style>

@@ -1,29 +1,25 @@
 <template>
-  <view class="page-container">
-    <view class="page-header">
-      <view class="header-content">
-        <image class="logo" src="/static/dm-logo.png"></image>
-        <text class="page-title">更多工具</text>
-        <text class="page-subtitle">脑洞试验区 · 下一批奇怪功能都在这里排队</text>
-      </view>
-    </view>
+  <view class="page-container" :class="themeClass">
+    <PageHeader title="🪄 更多工具" subtitle="脑洞试验区 · 下一批奇怪功能都在这里排队" />
 
     <view class="page-content">
       <view class="intro-card">
         <text class="intro-title">收录 {{ moreToolIdeas.length }} 个脑洞工具</text>
-        <text class="intro-desc">现在每张卡片都能直接进入，试试看哪一个最像你下一步会真的用到的奇怪功能。</text>
+        <text class="intro-desc"
+          >现在每张卡片都能直接进入，试试看哪一个最像你下一步会真的用到的奇怪功能。</text
+        >
       </view>
 
       <ToolGrid :items="moreToolIdeas" @select="openTool" />
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
 <route lang="json5">
 {
   style: {
-    navigationBarTitleText: '更多工具',
-    enablePullDownRefresh: false
+    navigationBarTitleText: '更多工具'
   }
 }
 </route>
@@ -41,15 +37,27 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import ToolGrid from '@/components/ToolGrid.vue'
-import { moreToolIdeas, type MoreToolIdeaItem } from '../utils/moreTools'
+import { moreToolIdeas } from '../utils/moreTools'
 import { recordToolUsage } from '@/utils/toolUsage'
+import { useTheme } from '@/utils/theme'
 
-const openTool = (item: MoreToolIdeaItem) => {
-  recordToolUsage({
-    title: item.title,
-    url: item.url
-  }, 'more-tools')
+const { themeClass } = useTheme()
+
+const openTool = (item: { title: string; url?: string }) => {
+  if (!item.url) {
+    return
+  }
+
+  recordToolUsage(
+    {
+      title: item.title,
+      url: item.url
+    },
+    'more-tools'
+  )
 
   uni.navigateTo({
     url: item.url
@@ -58,81 +66,39 @@ const openTool = (item: MoreToolIdeaItem) => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .page-container {
   min-height: 100vh;
-  background: #f5f7fa;
-}
-
-.page-header {
-  padding: 40rpx;
-  background-color: transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  border-bottom: 1px solid #e5e5e5;
-  position: relative;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-}
-
-.header-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  color: white;
-  position: relative;
-  z-index: 1;
-}
-
-.logo {
-  height: 60rpx;
-  width: 60rpx;
-  margin-bottom: 20rpx;
-  border-radius: 12rpx;
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.2);
-}
-
-.page-title {
-  font-size: 48rpx;
-  font-weight: 700;
-  letter-spacing: 1rpx;
-  margin: 0;
-  line-height: 1.2;
-  color: white;
-}
-
-.page-subtitle {
-  margin-top: 12rpx;
-  font-size: 24rpx;
-  line-height: 1.5;
-  opacity: 0.92;
-  text-align: center;
+  background: $app-bg-primary;
+  padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
 }
 
 .page-content {
-  padding: 30rpx;
+  padding: $app-spacing-lg;
 }
 
 .intro-card {
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 20rpx;
-  padding: 28rpx 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(102, 126, 234, 0.12);
-  border: 2rpx solid rgba(118, 75, 162, 0.08);
+  background: linear-gradient(135deg, rgba(0, 122, 255, 0.1) 0%, rgba(90, 200, 250, 0.08) 100%);
+  border: 1rpx solid rgba(0, 122, 255, 0.12);
+  border-radius: $app-radius-lg;
+  padding: 28rpx 32rpx;
+  margin-bottom: $app-spacing-lg;
+  box-shadow: $app-shadow-soft;
 }
 
 .intro-title {
   display: block;
   font-size: 30rpx;
   font-weight: 600;
-  color: #2d3748;
+  color: $app-text-primary;
 }
 
 .intro-desc {
   display: block;
-  margin-top: 12rpx;
+  margin-top: 8rpx;
   font-size: 24rpx;
   line-height: 1.7;
-  color: #6b7280;
+  color: $app-text-secondary;
 }
 </style>

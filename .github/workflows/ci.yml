@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check config sync
+        run: npm run check:config-sync
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Knip
+        run: npm run knip
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run type-check
+
+      - name: Unit tests
+        run: npm run test:run
+
+      - name: Test coverage
+        run: npm run test:coverage
+
+      - name: Build H5
+        run: npm run build:h5
+
+      - name: Build WeChat mini program
+        run: npm run build:mp-weixin
+
+      - name: Check WeChat mini program output
+        run: npm run check:mp
+
+      - name: Size limit
+        run: npm run size

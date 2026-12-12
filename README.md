@@ -1,12 +1,12 @@
-# G2DM
+# DM工具箱（G2DM）
 
-G2DM 是一个基于 `uni-app 3 + Vue 3 + Vite + TypeScript` 的跨平台工具箱应用，主打离线可用、单仓多端和轻交互体验。项目当前覆盖了金额转换、时间日期、设备信息、二维码、传感器、随机工具，以及若干组件化演算模块等多个日常场景。
+DM工具箱（仓库名 G2DM）是一个基于 `uni-app 3 + Vue 3 + Vite + TypeScript` 的 H5 / 微信小程序工具箱应用，主打离线可用和轻交互体验。项目当前覆盖了金额转换、时间日期、设备信息、二维码、传感器、随机工具，以及若干组件化演算模块等多个日常场景。
 
 当前 README 对应仓库状态为 `v0.1.9`。
 
 ## 项目定位
 
-- 跨平台发布：支持 H5、微信小程序和 App。
+- 双端发布：支持 H5 和微信小程序。
 - 工具统一管理：主工具入口统一注册在 `src/utils/defaultTools.ts`，首页和工具管理页自动同步；更多工具页由 `src/pkg-more/utils/moreTools.ts` 单独维护。
 - 本地优先：大部分功能不依赖后端，用户设置和部分记录保存在本地存储。
 - 以 TypeScript 为主：当前大多数页面已使用 `Vue 3 + <script setup lang="ts">`，少量历史页面仍保留 Options API 写法。
@@ -31,11 +31,10 @@ G2DM 是一个基于 `uni-app 3 + Vue 3 + Vite + TypeScript` 的跨平台工具�
 - 🧭 灵感罗盘：结合罗盘和加速度数据展示方向与水平状态。
 - ⚙️ 系统设置：清理缓存、重启应用、检查更新。
 - 🛠️ 工具管理：调整首页工具顺序和显示/隐藏状态。
-- 🪄 更多工具：进入脑洞试验区，集中体验 9 个脑洞工具。
+- 🪄 更多工具：进入脑洞试验区，集中体验 8 个脑洞工具。
 
 ### 脑洞实验工具
 
-- 🎁 工具盲盒：支持点击、长按和摇一摇随机抽工具，并附带今日怪工具推荐。
 - 🖼️ 结果卡片工厂：把倒数、生日、决策和优惠结果导出成卡片图。
 - 🔮 今日命运面板：把生日、当前时间、随机数和方向信息拼成一张今日运势面板。
 - 🕰️ 时间胶囊：封存今天的时间、设备、网络和短句，到未来某天再打开。
@@ -77,6 +76,14 @@ G2DM 是一个基于 `uni-app 3 + Vue 3 + Vite + TypeScript` 的跨平台工具�
 - 工具清单统一维护在 `src/utils/defaultTools.ts`，新增主工具后首页和工具管理页会自动同步。
 - 更多工具页的数据集中维护在 `src/pkg-more/utils/moreTools.ts`。
 - 工具顺序和显隐状态由 `src/utils/toolsManager.ts` 管理，并通过本地存储持久化。
+- 首页搜索由 `src/utils/toolSearch.ts` 提供，支持标题、拼音全拼、拼音首字母和别名；搜索无结果时会展示推荐工具。
+- 首页工具卡片支持长按拖动排序，拖到屏幕上下边缘会自动滚动。
+- 设计系统预览页位于 `pkg-more` 分包，避免占用主包体积。
+- H5 支持 PWA：`public/manifest.webmanifest` + `public/sw.js`，构建后由 `scripts/copy-pwa-assets.mjs` 复制到输出目录。
+- 数据管理页：查看本地存储占用，支持单项清理和清空全部。
+- 诊断信息：系统设置 → 关于 → 诊断信息，查看最近 20 条错误记录。
+- 本地存储带 schema 版本，启动时自动执行迁移。
+- 设置同步：通过二维码在设备间同步工具顺序、显隐、主题和震动设置。
 - 本地工具使用记录由 `src/utils/toolUsage.ts` 管理，供本地人格画像等功能复用。
 - 页面分享能力统一封装在 `src/utils/useShare.ts`，便于微信小程序场景复用。
 - 项目内所有时间获取与时间计算统一通过 `src/utils/dayjs.ts` 复用 `dayjs` 封装。
@@ -91,6 +98,47 @@ G2DM 是一个基于 `uni-app 3 + Vue 3 + Vite + TypeScript` 的跨平台工具�
   - `pkg-health`：`BMI计算器`
   - `pkg-device`：`灵感罗盘`
   - `pkg-more`：`更多工具`
+
+## 设计系统
+
+通用 UI 组件位于 `src/components/ui/`：
+
+- `AppButton`：`primary` / `secondary` / `ghost` / `danger` / `success`，支持 `sm` / `md` / `lg`、`block`、`pill`、`iconOnly`、`loading`、`icon`。
+- `AppInput`：支持 `clearable`、`prefixIcon`、`suffix` 插槽、`textAlign`、`disabled`。
+- `AppTextarea`：支持 `maxlength`、`autoHeight`、`minHeight`。
+- `AppCard`：`default` / `muted` / `flat`，支持 `padding`。
+
+主题变量集中在 `src/styles/theme.scss`，通过 `--app-*` CSS 变量支持浅色/深色模式。页面统一使用 `useTheme()` 注入 `themeClass`，不要硬编码颜色。
+
+设计系统预览页：`/pkg-more/designSystem/designSystem`，可从「系统设置 → 开发者 → 设计系统」进入。
+
+## 统一反馈
+
+页面不要直接调用 `uni.showToast` / `uni.showModal`，统一使用 `src/utils/feedback.ts`：
+
+- `toast.success(title)` / `toast.error(title)` / `toast.info(title)`：成功、失败、普通提示，成功和失败会自动触发轻/中震动。
+- `toast.loading(title)` / `toast.hide()`：加载提示。
+- `dialog.confirm({ title, content })`：返回 `Promise<boolean>`，替代回调式 `uni.showModal`。
+- `dialog.alert({ title, content })`：只有确认按钮的提示框。
+- `haptic.light()` / `haptic.medium()`：统一震动反馈。
+
+页面模板末尾需要挂载 `<FeedbackHost />`，用于渲染自定义的 iOS 风格 toast 和 dialog：
+
+- `src/components/ui/AppToast.vue`
+- `src/components/ui/AppDialog.vue`
+- `src/components/ui/FeedbackHost.vue`
+
+全局错误处理在 `src/utils/errorHandler.ts`，由 `src/main.ts` 安装：
+
+- Vue `app.config.errorHandler`
+- `uni.onError`
+
+```ts
+import { dialog, toast } from '@/utils/feedback'
+
+toast.success('已保存')
+const confirmed = await dialog.confirm({ title: '确认删除', content: '删除后不可恢复' })
+```
 
 ## 微信小程序分包
 
@@ -145,8 +193,8 @@ G2DM 是一个基于 `uni-app 3 + Vue 3 + Vite + TypeScript` 的跨平台工具�
 subPackages: [
   {
     root: 'pkg-tools',
-    pages: [],
-  },
+    pages: []
+  }
 ]
 ```
 
@@ -184,6 +232,7 @@ G2DM/
 │   ├── main.ts
 │   ├── manifest.json
 │   ├── pages.json
+│   ├── theme.json
 │   ├── pages/
 │   │   ├── index/
 │   │   └── components/
@@ -191,6 +240,7 @@ G2DM/
 │   │       ├── birthdayCalculator/
 │   │       ├── convertCurrency/
 │   │       ├── countdown/
+│   │       ├── dataManager/
 │   │       ├── deviceInfo/
 │   │       ├── discountCalculator/
 │   │       ├── matchCalculator/
@@ -200,6 +250,7 @@ G2DM/
 │   │       ├── randomDecider/
 │   │       ├── randomNumber/
 │   │       ├── relativeCalculator/
+│   │       ├── settingsSync/
 │   │       ├── systemSettings/
 │   │       ├── timeNow/
 │   │       ├── toolsManager/
@@ -209,8 +260,8 @@ G2DM/
 │   ├── pkg-health/
 │   │   └── bmiCalculator/
 │   ├── pkg-more/
+│   │   ├── designSystem/
 │   │   ├── moreTools/
-│   │   ├── toolBlindBox/
 │   │   ├── resultCardFactory/
 │   │   ├── destinyPanel/
 │   │   ├── timeCapsule/
@@ -220,12 +271,14 @@ G2DM/
 │   │   ├── localPersona/
 │   │   ├── emergencyShow/
 │   │   └── utils/
-│   │       ├── canvasTools.ts
-│   │       ├── moreTools.ts
-│   │       └── motionSensor.ts
 │   ├── components/
 │   │   ├── PageHeader.vue
 │   │   ├── ToolGrid.vue
+│   │   ├── useToolGridDrag.ts
+│   │   ├── Onboarding.vue
+│   │   ├── InstallPrompt.vue
+│   │   ├── ui/
+│   │   ├── randomNumber/
 │   │   ├── base64Conver/
 │   │   ├── matrixEvolver/
 │   │   ├── fenceCalculator/
@@ -235,19 +288,19 @@ G2DM/
 │   ├── static/
 │   ├── types/
 │   ├── utils/
-│   │   ├── dayjs.ts
-│   │   ├── defaultTools.ts
-│   │   ├── toolUsage.ts
-│   │   ├── toolsManager.ts
-│   │   └── useShare.ts
-│   ├── uni.promisify.adaptor.js
-│   └── uni.scss
+│   ├── uni.scss
+│   └── shims-uni.d.ts
 ├── components.d.ts
 ├── manifest.json
 ├── pages.config.ts
 ├── pages.json
 ├── scripts/
-│   └── config-sync.mjs
+│   ├── config-sync.mjs
+│   ├── copy-pwa-assets.mjs
+│   ├── e2e.mjs
+│   └── generate-search-index.ts
+├── tests/
+├── docs/
 ├── uni-pages.d.ts
 ├── vite.config.ts
 ├── tsconfig.json
@@ -256,7 +309,7 @@ G2DM/
 
 ## 环境要求
 
-- Node.js >= 16
+- Node.js >= 18
 - npm >= 7
 
 ## 快速开始
@@ -326,7 +379,6 @@ npm run check:config-sync
 - H5: `dist/build/h5/`
 - 微信小程序开发目录: `dist/dev/mp-weixin/`
 - 微信小程序生产目录: `dist/build/mp-weixin/`
-- App: 通过 HBuilderX 或云打包服务打包
 
 ## 开发建议
 
@@ -336,140 +388,30 @@ npm run check:config-sync
 
 ## 新增页面步骤
 
-如果你要新增一个独立工具页面，建议按下面顺序操作。
+新增工具页、分包页或内嵌组件的完整步骤见 [docs/adding-pages.md](docs/adding-pages.md)。
 
-### 1. 创建页面文件
-
-在 `src/pages/components/` 下新建目录和页面文件，通常保持目录名和文件名一致，例如：
-
-```text
-src/pages/components/demoTool/demoTool.vue
-```
-
-推荐直接沿用现有页面结构，最小模板示例：
-
-```vue
-<template>
-  <view class="container">
-    <PageHeader title="🧪 示例工具" subtitle="页面描述" />
-
-    <view class="page-content">
-      <view class="card">
-        <view class="section-title">示例内容</view>
-      </view>
-    </view>
-  </view>
-</template>
-
-<script lang="ts">
-import { getShareConfig } from '@/utils/useShare'
-
-export default {
-  ...getShareConfig({
-    title: '示例工具 - DM工具箱',
-    path: '/pages/components/demoTool/demoTool'
-  })
-}
-</script>
-
-<script setup lang="ts">
-import PageHeader from '@/components/PageHeader.vue'
-</script>
-
-<style lang="scss" scoped>
-.container {
-  min-height: 100vh;
-  background: #f5f7fa;
-}
-</style>
-```
-
-### 2. 注册页面路由
-
-先在根目录 `pages.json` 里补上页面配置和导航标题：
-
-```json
-{
-  "path": "pages/components/demoTool/demoTool",
-  "style": {
-    "navigationBarTitleText": "示例工具",
-    "enablePullDownRefresh": false
-  }
-}
-```
-
-然后执行：
+## 测试与工程规范
 
 ```bash
-npm run sync:config
-```
-
-这样会自动更新 `src/pages.json` 里的派生页面清单。
-
-如果是微信小程序分包页面，在这个项目里应当把页面注册到根目录 `pages.json` 的 `subPackages` 中；同时在 `pages.config.ts` 中补充分包根目录，并在 `vite.config.ts` 的 `UniPages({ subPackages: [...] })` 里加入对应源码目录。分包页面本身的样式统一写在页面内的 `<route>` 块中，实际页面清单由 `vite-plugin-uni-pages` 扫描生成。更完整的步骤见上面的“微信小程序分包”章节。
-
-### 3. 接入首页工具列表
-
-如果这个页面需要出现在首页和工具管理页，还要在 `src/utils/defaultTools.ts` 中新增一项：
-
-```ts
-{
-  title: '示例工具',
-  url: '/pages/components/demoTool/demoTool',
-  icon: '🧪',
-  visible: true
-}
-```
-
-如果只是内部页面或设置页，不想出现在首页，可以只注册路由，不加到工具列表。
-
-### 4. 复用项目公共能力
-
-- 页面标题建议使用 `PageHeader`，保持视觉统一。
-- 微信分享页建议接入 `getShareConfig()`。
-- 通用样式优先复用 `src/styles/theme.scss` 中的类和变量。
-- 需要本地持久化时，优先复用 `uni.setStorage` / `uni.getStorage` 的现有模式。
-
-### 5. 只做内嵌组件时
-
-如果功能不需要单独成为一个页面，而是像 `numberMerge` 里的演算模块一样仅在现有页面内切换，建议直接放到：
-
-```text
-src/components/<moduleName>/<moduleName>.vue
-```
-
-接入方式通常是：
-
-- 在宿主页面中直接 `import` 组件并通过 `v-if` / `v-else-if` 控制显示。
-- 通过事件（例如 `@back`）让内嵌组件把返回动作交回宿主页面处理。
-- 这类组件不需要在 `pages.json` 注册，也不需要加入 `src/utils/defaultTools.ts`。
-
-### 6. 自检
-
-新增页面后，至少执行一次：
-
-```bash
-npm run sync:config
-```
-
-```bash
+npm run format:check
+npm run knip
+npm run lint
 npm run type-check
+npm run test:run
+npm run test:coverage
+npm run test:e2e
+npm run test:e2e:ci
+npm run build:mp-weixin
+npm run check:mp
+npm run size
 ```
 
-如需验证构建链路，再执行：
-
-```bash
-npm run build:h5
-```
-
-### 7. 命名约定
-
-- 页面路径建议使用 `src/pages/components/<目录名>/<文件名>.vue`。
-- 微信小程序分包页面建议使用 `src/pkg-<分组>/<目录名>/<文件名>.vue`。
-- `url` 一律使用 `/pages/components/...` 这种绝对页面路径。
-- 分包页面的 `url` 使用 `/<subPackageRoot>/<目录名>/<文件名>` 这种绝对路径。
-- 页面标题、分享标题、工具列表标题尽量保持一致，减少后期维护成本。
-- 内嵌组件建议使用 `src/components/<目录名>/<文件名>.vue`，目录名与文件名保持一致，便于检索与迁移。
+- 单元测试位于 `tests/`，使用 Vitest + happy-dom
+- `test:e2e` 需要先启动 H5 开发服务器
+- `test:e2e:ci` 会构建 H5、启动 `vite preview` 并运行 E2E
+- `check:mp` 校验小程序产物：页面/分包/preloadRule/组件路径/暗黑配置/体积/浏览器 API 残留
+- 详细说明见 [docs/testing.md](docs/testing.md)
+- 发布清单见 [docs/release.md](docs/release.md)
 
 ## 维护说明
 

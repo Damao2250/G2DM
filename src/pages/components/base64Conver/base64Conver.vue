@@ -1,52 +1,109 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <!-- 页面头部 -->
     <PageHeader title="🔐 编码/转换" subtitle="Base64·Hex·MD5" />
 
     <!-- 页面内容 -->
     <view class="page-content">
       <!-- Base64 编码 -->
-      <conversion-card title="Base64 编码" desc="将文本转换为 Base64 编码格式" icon="📝" card-class="encode-card"
-        :input-value="conversions.base64Encode.input" :output-value="conversions.base64Encode.output"
-        @update:input="conversions.base64Encode.input = $event" @convert="handleConvert('base64Encode')"
-        @copy="handleCopy('base64Encode')" @clear="handleClear('base64Encode')" />
+      <conversion-card
+        title="Base64 编码"
+        desc="将文本转换为 Base64 编码格式"
+        icon="📝"
+        card-class="encode-card"
+        :input-value="conversions.base64Encode.input"
+        :output-value="conversions.base64Encode.output"
+        @update:input="conversions.base64Encode.input = $event"
+        @convert="handleConvert('base64Encode')"
+        @copy="handleCopy('base64Encode')"
+        @clear="handleClear('base64Encode')"
+      />
 
       <!-- Base64 解码 -->
-      <conversion-card title="Base64 解码" desc="将 Base64 编码解码为原始文本" icon="🔓" card-class="decode-card"
-        :input-value="conversions.base64Decode.input" :output-value="conversions.base64Decode.output"
-        @update:input="conversions.base64Decode.input = $event" @convert="handleConvert('base64Decode')"
-        @copy="handleCopy('base64Decode')" @clear="handleClear('base64Decode')" />
+      <conversion-card
+        title="Base64 解码"
+        desc="将 Base64 编码解码为原始文本"
+        icon="🔓"
+        card-class="decode-card"
+        :input-value="conversions.base64Decode.input"
+        :output-value="conversions.base64Decode.output"
+        @update:input="conversions.base64Decode.input = $event"
+        @convert="handleConvert('base64Decode')"
+        @copy="handleCopy('base64Decode')"
+        @clear="handleClear('base64Decode')"
+      />
 
       <!-- Hex 编码 -->
-      <conversion-card title="Hex 编码" desc="将文本转换为十六进制编码" icon="🔠" card-class="hex-card"
-        :input-value="conversions.hexEncode.input" :output-value="conversions.hexEncode.output"
-        @update:input="conversions.hexEncode.input = $event" @convert="handleConvert('hexEncode')"
-        @copy="handleCopy('hexEncode')" @clear="handleClear('hexEncode')" />
+      <conversion-card
+        title="Hex 编码"
+        desc="将文本转换为十六进制编码"
+        icon="🔠"
+        card-class="hex-card"
+        :input-value="conversions.hexEncode.input"
+        :output-value="conversions.hexEncode.output"
+        @update:input="conversions.hexEncode.input = $event"
+        @convert="handleConvert('hexEncode')"
+        @copy="handleCopy('hexEncode')"
+        @clear="handleClear('hexEncode')"
+      />
 
       <!-- Hex 解码 -->
-      <conversion-card title="Hex 解码" desc="将十六进制解码为原始文本" icon="🔡" card-class="hex-decode-card"
-        :input-value="conversions.hexDecode.input" :output-value="conversions.hexDecode.output"
-        @update:input="conversions.hexDecode.input = $event" @convert="handleConvert('hexDecode')"
-        @copy="handleCopy('hexDecode')" @clear="handleClear('hexDecode')" />
+      <conversion-card
+        title="Hex 解码"
+        desc="将十六进制解码为原始文本"
+        icon="🔡"
+        card-class="hex-decode-card"
+        :input-value="conversions.hexDecode.input"
+        :output-value="conversions.hexDecode.output"
+        @update:input="conversions.hexDecode.input = $event"
+        @convert="handleConvert('hexDecode')"
+        @copy="handleCopy('hexDecode')"
+        @clear="handleClear('hexDecode')"
+      />
 
       <!-- URL 编码 -->
-      <conversion-card title="URL 编码" desc="将文本转换为 URL 编码格式" icon="🔗" card-class="url-card"
-        :input-value="conversions.urlEncode.input" :output-value="conversions.urlEncode.output"
-        @update:input="conversions.urlEncode.input = $event" @convert="handleConvert('urlEncode')"
-        @copy="handleCopy('urlEncode')" @clear="handleClear('urlEncode')" />
+      <conversion-card
+        title="URL 编码"
+        desc="将文本转换为 URL 编码格式"
+        icon="🔗"
+        card-class="url-card"
+        :input-value="conversions.urlEncode.input"
+        :output-value="conversions.urlEncode.output"
+        @update:input="conversions.urlEncode.input = $event"
+        @convert="handleConvert('urlEncode')"
+        @copy="handleCopy('urlEncode')"
+        @clear="handleClear('urlEncode')"
+      />
 
       <!-- URL 解码 -->
-      <conversion-card title="URL 解码" desc="将 URL 编码解码为原始文本" icon="📍" card-class="url-decode-card"
-        :input-value="conversions.urlDecode.input" :output-value="conversions.urlDecode.output"
-        @update:input="conversions.urlDecode.input = $event" @convert="handleConvert('urlDecode')"
-        @copy="handleCopy('urlDecode')" @clear="handleClear('urlDecode')" />
+      <conversion-card
+        title="URL 解码"
+        desc="将 URL 编码解码为原始文本"
+        icon="📍"
+        card-class="url-decode-card"
+        :input-value="conversions.urlDecode.input"
+        :output-value="conversions.urlDecode.output"
+        @update:input="conversions.urlDecode.input = $event"
+        @convert="handleConvert('urlDecode')"
+        @copy="handleCopy('urlDecode')"
+        @clear="handleClear('urlDecode')"
+      />
 
       <!-- MD5 计算 -->
-      <conversion-card title="MD5 计算" desc="计算文本的 MD5 哈希值" icon="🔐" card-class="md5-card"
-        :input-value="conversions.md5.input" :output-value="conversions.md5.output"
-        @update:input="conversions.md5.input = $event" @convert="handleConvert('md5')" @copy="handleCopy('md5')"
-        @clear="handleClear('md5')" />
+      <conversion-card
+        title="MD5 计算"
+        desc="计算文本的 MD5 哈希值"
+        icon="🔐"
+        card-class="md5-card"
+        :input-value="conversions.md5.input"
+        :output-value="conversions.md5.output"
+        @update:input="conversions.md5.input = $event"
+        @convert="handleConvert('md5')"
+        @copy="handleCopy('md5')"
+        @clear="handleClear('md5')"
+      />
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
@@ -62,10 +119,15 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import { toast } from '@/utils/feedback'
 import { reactive } from 'vue'
 import EncodeUtils from './endecode-lib.js'
 import ConversionCard from '@/components/base64Conver/ConversionCard.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 // 统一管理所有转换类型的状态
 const conversions = reactive({
@@ -123,7 +185,7 @@ const handleConvert = (type: string) => {
   const conversion = conversions[type as keyof typeof conversions]
 
   if (!conversion.input) {
-    uni.showToast({
+    toast.show({
       icon: 'none',
       title: '输入框不能为空',
       duration: 1000
@@ -136,7 +198,7 @@ const handleConvert = (type: string) => {
     conversion.output = result || ''
     conversion.canCopy = true
   } catch (error) {
-    uni.showToast({
+    toast.show({
       icon: 'error',
       title: (error as Error).message || '转换失败',
       duration: 1000
@@ -157,7 +219,7 @@ const handleCopy = (type: string) => {
   uni.setClipboardData({
     data: conversion.output,
     success: () => {
-      uni.showToast({
+      toast.show({
         title: '复制成功',
         duration: 1000
       })
@@ -179,27 +241,12 @@ const handleClear = (type: string) => {
 
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
-  padding: 0 0 40rpx 0;
+  background: $app-bg-primary;
+  padding: 0 0 calc(48rpx + env(safe-area-inset-bottom));
 }
 
 .page-content {
-  padding: 30rpx;
-}
-
-/* 卡片样式 */
-:deep(.card) {
-  background: white;
-  border-radius: 20rpx;
-  padding: 30rpx;
-  margin-bottom: 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
-  transition: all 0.3s;
-  overflow: hidden;
-
-  &:active {
-    transform: scale(0.98);
-  }
+  padding: $app-spacing-lg;
 }
 
 /* 动画 */

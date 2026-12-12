@@ -1,56 +1,71 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <PageHeader title="⏳ 拖延启动器" subtitle="倒计时 + 口算 + 随机动作，过完仪式再进工具" />
 
     <view class="page-content">
-      <view class="card">
+      <AppCard padding="lg">
         <view class="card-title">目标工具</view>
-        <picker mode="selector" :range="toolTitles" :value="selectedToolIndex" @change="handleToolChange">
+        <picker
+          mode="selector"
+          :range="toolTitles"
+          :value="selectedToolIndex"
+          @change="handleToolChange"
+        >
           <view class="picker-field">{{ selectedTool?.title || '请选择一个工具' }}</view>
         </picker>
-        <button class="primary-btn" @click="startStarter">启动仪式</button>
-      </view>
+        <AppButton variant="primary" size="lg" block @click="startStarter">启动仪式</AppButton>
+      </AppCard>
 
-      <view class="card" v-if="phase === 'countdown'">
+      <AppCard v-if="phase === 'countdown'" padding="lg">
         <view class="card-title">阶段一：倒计时</view>
         <view class="big-number">{{ countdown }}</view>
         <view class="helper-text">先稳住 10 秒，把“等会再说”从脑子里挪出去。</view>
-      </view>
+      </AppCard>
 
-      <view class="card" v-else-if="phase === 'quiz'">
+      <AppCard v-else-if="phase === 'quiz'" padding="lg">
         <view class="card-title">阶段二：口算启动</view>
         <view class="quiz-line">{{ quizLeft }} + {{ quizRight }} = ?</view>
-        <input class="text-input" v-model="quizAnswer" type="number" placeholder="输入答案" />
-        <button class="primary-btn" @click="submitQuiz">提交答案</button>
-      </view>
+        <AppInput v-model="quizAnswer" class="field-spacing" type="number" placeholder="输入答案" />
+        <AppButton variant="primary" size="lg" block @click="submitQuiz">提交答案</AppButton>
+      </AppCard>
 
-      <view class="card" v-else-if="phase === 'action'">
+      <AppCard v-else-if="phase === 'action'" padding="lg">
         <view class="card-title">阶段三：随机动作</view>
         <view class="action-box">{{ actionPrompt }}</view>
         <label class="confirm-line">
           <checkbox :checked="actionConfirmed" @click="toggleActionConfirmed" />
           <text>我已经做完这个动作了</text>
         </label>
-        <button class="primary-btn" @click="completeAction">完成，准备进入工具</button>
-      </view>
+        <AppButton variant="primary" size="lg" block @click="completeAction">
+          完成，准备进入工具
+        </AppButton>
+      </AppCard>
 
-      <view class="card" v-else-if="phase === 'ready'">
+      <AppCard v-else-if="phase === 'ready'" padding="lg">
         <view class="card-title">启动完成</view>
-        <view class="ready-box">仪式结束，今天就别再拖了，去把 {{ selectedTool?.title }} 打开。</view>
+        <view class="ready-box"
+          >仪式结束，今天就别再拖了，去把 {{ selectedTool?.title }} 打开。</view
+        >
         <view class="action-row">
-          <view class="minor-btn" @click="resetStarter">重来一次</view>
-          <view class="minor-btn primary" @click="launchTool">进入工具</view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="secondary" size="sm" block @click="resetStarter"
+              >重来一次</AppButton
+            >
+          </view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="primary" size="sm" block @click="launchTool">进入工具</AppButton>
+          </view>
         </view>
-      </view>
+      </AppCard>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
 <route lang="json5">
 {
   style: {
-    navigationBarTitleText: '拖延启动器',
-    enablePullDownRefresh: false
+    navigationBarTitleText: '拖延启动器'
   }
 }
 </route>
@@ -67,11 +82,19 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import { toast } from '@/utils/feedback'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import AppInput from '@/components/ui/AppInput.vue'
 import { moreToolIdeas } from '../utils/moreTools'
 import { getToolsList, getVisibleTools } from '@/utils/toolsManager'
 import { recordPersonaSignal, recordToolUsage } from '@/utils/toolUsage'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 type StarterPhase = 'idle' | 'countdown' | 'quiz' | 'action' | 'ready'
 
@@ -104,7 +127,7 @@ const actionConfirmed = ref(false)
 
 let countdownTimer: ReturnType<typeof setInterval> | null = null
 
-const toolTitles = computed(() => toolPool.value.map(item => item.title))
+const toolTitles = computed(() => toolPool.value.map((item) => item.title))
 const selectedTool = computed(() => toolPool.value[selectedToolIndex.value] || null)
 
 const clearCountdown = () => {
@@ -115,14 +138,19 @@ const clearCountdown = () => {
 }
 
 const buildToolPool = async () => {
-  const visibleTools = getVisibleTools(await getToolsList()).filter(tool => !EXCLUDED_URLS.has(tool.url))
+  const visibleTools = getVisibleTools(await getToolsList()).filter(
+    (tool) => !EXCLUDED_URLS.has(tool.url)
+  )
   const extraTools = moreToolIdeas
-    .filter(tool => !EXCLUDED_URLS.has(tool.url))
-    .map(tool => ({
+    .filter((tool) => !EXCLUDED_URLS.has(tool.url))
+    .map((tool) => ({
       title: tool.title,
       url: tool.url
     }))
-  const combined = [...visibleTools.map(tool => ({ title: tool.title, url: tool.url })), ...extraTools]
+  const combined = [
+    ...visibleTools.map((tool) => ({ title: tool.title, url: tool.url })),
+    ...extraTools
+  ]
   const uniqueTools: StarterTool[] = []
   const seen = new Set<string>()
 
@@ -147,7 +175,7 @@ const prepareQuiz = () => {
 
 const startStarter = () => {
   if (!selectedTool.value) {
-    uni.showToast({
+    toast.show({
       title: '请先选择一个工具',
       icon: 'none'
     })
@@ -173,7 +201,7 @@ const submitQuiz = () => {
   const answer = Number.parseInt(quizAnswer.value, 10)
 
   if (answer !== quizLeft.value + quizRight.value) {
-    uni.showToast({
+    toast.show({
       title: '答案不对，换一题继续启动',
       icon: 'none'
     })
@@ -192,7 +220,7 @@ const toggleActionConfirmed = () => {
 
 const completeAction = () => {
   if (!actionConfirmed.value) {
-    uni.showToast({
+    toast.show({
       title: '先把动作做完',
       icon: 'none'
     })
@@ -242,9 +270,11 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
 }
 
 .page-content {
@@ -254,50 +284,36 @@ onBeforeUnmount(() => {
   gap: 24rpx;
 }
 
-.card {
-  background: #fff;
-  border-radius: 24rpx;
-  padding: 28rpx;
-  box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.06);
-}
-
 .card-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: $app-text-primary;
   margin-bottom: 20rpx;
 }
 
-.picker-field,
-.text-input {
+.picker-field {
   width: 100%;
   box-sizing: border-box;
-  min-height: 96rpx;
-  height: 96rpx;
-  border-radius: 18rpx;
-  border: 2rpx solid #e5e7eb;
-  background: #f9fafb;
+  min-height: 88rpx;
+  height: 88rpx;
+  border-radius: $app-radius-md;
+  border: 2rpx solid transparent;
+  background: $app-surface-muted;
   padding: 0 24rpx;
   font-size: 28rpx;
-  line-height: 96rpx;
-  color: #111827;
+  line-height: 88rpx;
+  color: $app-text-primary;
   margin-bottom: 20rpx;
 }
 
-.primary-btn {
-  width: 100%;
-  border: none;
-  border-radius: 18rpx;
-  background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
-  color: #fff;
-  font-size: 30rpx;
-  padding: 24rpx 0;
+.field-spacing {
+  margin-bottom: 20rpx;
 }
 
 .big-number {
   font-size: 120rpx;
   font-weight: 700;
-  color: #f97316;
+  color: $app-secondary-color;
   text-align: center;
   line-height: 1.1;
 }
@@ -307,20 +323,20 @@ onBeforeUnmount(() => {
 .action-box {
   font-size: 24rpx;
   line-height: 1.8;
-  color: #475569;
+  color: $app-text-secondary;
 }
 
 .quiz-line {
   font-size: 52rpx;
   font-weight: 700;
-  color: #0f172a;
+  color: $app-text-primary;
   text-align: center;
   margin-bottom: 24rpx;
 }
 
 .action-box {
-  background: #fff7ed;
-  border-radius: 18rpx;
+  background: $app-warning-soft;
+  border-radius: $app-radius-md;
   padding: 22rpx;
 }
 
@@ -329,7 +345,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 14rpx;
   font-size: 24rpx;
-  color: #334155;
+  color: $app-text-secondary;
   margin: 20rpx 0;
 }
 
@@ -338,18 +354,8 @@ onBeforeUnmount(() => {
   gap: 16rpx;
 }
 
-.minor-btn {
+.action-btn-wrapper {
   flex: 1;
-  text-align: center;
-  padding: 18rpx 0;
-  border-radius: 18rpx;
-  background: #fef3c7;
-  color: #b45309;
-  font-size: 25rpx;
-}
-
-.minor-btn.primary {
-  background: #f97316;
-  color: #fff;
+  min-width: 0;
 }
 </style>

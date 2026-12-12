@@ -1,33 +1,62 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <!-- 页面头部 -->
     <PageHeader title="📲 二维码分享" subtitle="扫描·生成·分享" />
 
     <!-- 页面内容 -->
     <view class="page-content">
       <!-- 输入卡片 -->
-      <view class="input-card">
+      <AppCard padding="lg" class="input-card">
         <view class="section-title">📝 输入文本</view>
-        <textarea class="text-input" v-model="inputText" placeholder="输入要生成二维码的文本内容..." maxlength="1000"></textarea>
+        <textarea
+          class="text-input"
+          v-model="inputText"
+          placeholder="输入要生成二维码的文本内容..."
+          maxlength="1000"
+        ></textarea>
         <view class="char-counter">{{ inputText.length }}/1000</view>
 
         <!-- 操作按钮 -->
         <view class="action-buttons">
-          <view class="action-btn secondary-btn" @tap="scanQrcode"> 📸 扫描 </view>
-          <view class="action-btn secondary-btn" @tap="pasteText"> 📋 粘贴 </view>
-          <view class="action-btn secondary-btn" @tap="clearText"> 🗑️ 清空 </view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="secondary" size="sm" block icon="scan" @click="scanQrcode"
+              >扫描</AppButton
+            >
+          </view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="secondary" size="sm" block icon="file" @click="pasteText"
+              >粘贴</AppButton
+            >
+          </view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="secondary" size="sm" block icon="delete" @click="clearText"
+              >清空</AppButton
+            >
+          </view>
         </view>
 
-        <view class="generate-btn" :class="{ disabled: !inputText }" @tap="generateQrcode">
-          ✨ 生成二维码
-        </view>
-      </view>
+        <AppButton
+          variant="primary"
+          size="lg"
+          block
+          icon="qrcode"
+          :disabled="!inputText"
+          @click="generateQrcode"
+        >
+          生成二维码
+        </AppButton>
+      </AppCard>
 
       <!-- Canvas 容器 -->
-      <canvas canvas-id="qrcodeCanvas" class="qrcode-canvas"></canvas>
+      <canvas
+        canvas-id="qrcodeCanvas"
+        class="qrcode-canvas"
+        :width="QR_CODE_SIZE"
+        :height="QR_CODE_SIZE"
+      ></canvas>
 
       <!-- 二维码结果卡片 -->
-      <view v-if="qrcodeUrl" class="qrcode-card">
+      <AppCard v-if="qrcodeUrl" padding="lg" class="qrcode-card">
         <view class="section-title">📲 二维码结果</view>
         <view class="qrcode-display">
           <image :src="qrcodeUrl" class="qrcode-img" mode="aspectFit"></image>
@@ -35,8 +64,16 @@
 
         <!-- 操作按钮 -->
         <view class="qrcode-actions">
-          <view class="qr-action-btn" @tap="saveQrcode"> 💾 保存图片 </view>
-          <view class="qr-action-btn" @tap="copyText"> 📋 复制文本 </view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="secondary" size="md" block icon="save" @click="saveQrcode">
+              保存图片
+            </AppButton>
+          </view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="secondary" size="md" block icon="file" @click="copyText">
+              复制文本
+            </AppButton>
+          </view>
         </view>
 
         <!-- 文本预览 -->
@@ -44,7 +81,7 @@
           <view class="preview-title">预览内容</view>
           <text class="preview-content">{{ inputText }}</text>
         </view>
-      </view>
+      </AppCard>
 
       <!-- 空状态 -->
       <view v-else class="empty-state">
@@ -53,6 +90,7 @@
         <text class="empty-hint">支持最多 1000 个字符</text>
       </view>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
@@ -68,9 +106,17 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import { toast } from '@/utils/feedback'
 import { nextTick, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
 import drawQrcode from 'weapp-qrcode'
+import { copyText as copyToClipboard } from '@/utils/clipboard'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 // 类型定义
 interface CanvasTempFileResult {
@@ -85,6 +131,7 @@ interface QrcodeConfig {
   colorDark: string
   colorLight: string
   correctLevel: number
+  ctx?: UniNamespace.CanvasContext
 }
 
 interface UniErrorLike {
@@ -99,7 +146,7 @@ const EXPORT_RETRY_DELAYS = [0, 80, 160, 320]
 const inputText = ref('')
 const qrcodeUrl = ref('')
 
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const getErrorMessage = (error: unknown, fallback: string) => {
   if (typeof error === 'object' && error !== null) {
@@ -149,23 +196,30 @@ const exportQrcodeImage = async () => {
 }
 
 const scanQrcode = async () => {
+  // #ifdef H5
+  toast.show({
+    title: 'H5 暂不支持扫码，请手动输入',
+    icon: 'none'
+  })
+  return
+  // #endif
+
   try {
     const result = await uni.scanCode({
-      onlyFromCamera: true,
       scanType: ['qrCode']
     })
 
     if (result.result) {
       inputText.value = result.result
       qrcodeUrl.value = ''
-      uni.showToast({
+      toast.show({
         title: '扫描成功',
         icon: 'success',
         duration: 1500
       })
     }
   } catch (e) {
-    uni.showToast({
+    toast.show({
       title: '扫描取消',
       icon: 'none'
     })
@@ -182,7 +236,7 @@ const pasteText = async () => {
     const result = await uni.getClipboardData()
     inputText.value = result.data
   } catch (e) {
-    uni.showToast({
+    toast.show({
       title: '粘贴失败',
       icon: 'error'
     })
@@ -195,7 +249,7 @@ const pasteText = async () => {
  */
 const generateQrcode = async () => {
   if (!inputText.value.trim()) {
-    uni.showToast({
+    toast.show({
       title: '请输入文本',
       icon: 'error'
     })
@@ -203,9 +257,7 @@ const generateQrcode = async () => {
   }
 
   try {
-    uni.showLoading({
-      title: '生成中...'
-    })
+    toast.loading('生成中...')
 
     // 配置二维码参数
     const config: QrcodeConfig = {
@@ -215,67 +267,72 @@ const generateQrcode = async () => {
       text: inputText.value,
       colorDark: '#000000',
       colorLight: '#ffffff',
-      correctLevel: 2 // H级纠错
+      correctLevel: 2, // H级纠错
+      // 显式传入 ctx，避免 weapp-qrcode 在小程序外访问 wx.createCanvasContext
+      ctx: uni.createCanvasContext(QR_CODE_CANVAS_ID)
     }
 
     drawQrcode(config)
     await nextTick()
 
     qrcodeUrl.value = await exportQrcodeImage()
-    uni.showToast({
+    toast.show({
       title: '生成成功',
       icon: 'success',
       duration: 1500
     })
   } catch (error) {
-    uni.showToast({
+    toast.show({
       title: getErrorMessage(error, '生成失败，请重试'),
       icon: 'error'
     })
   } finally {
-    uni.hideLoading()
+    toast.hide()
   }
 }
 
 const copyText = async () => {
-  try {
-    await uni.setClipboardData({
-      data: inputText.value
-    })
-    uni.showToast({
-      title: '已复制',
-      icon: 'success',
-      duration: 1500
-    })
-  } catch (e) {
-    uni.showToast({
-      title: '复制失败',
-      icon: 'error'
-    })
-  }
+  await copyToClipboard(inputText.value)
 }
 
 const saveQrcode = async () => {
+  if (!qrcodeUrl.value) {
+    return
+  }
+
+  // #ifdef H5
+  const link = document.createElement('a')
+  link.href = qrcodeUrl.value
+  link.download = `dm-qrcode-${Date.now()}.png`
+  link.click()
+  toast.show({
+    title: '已开始下载',
+    icon: 'success',
+    duration: 1500
+  })
+  return
+  // #endif
+
   try {
     // 小程序保存图片到相册
     uni.saveImageToPhotosAlbum({
       filePath: qrcodeUrl.value,
       success: () => {
-        uni.showToast({
+        toast.show({
           title: '已保存到相册',
           icon: 'success',
           duration: 2000
         })
       },
       fail: () => {
-        uni.showToast({
+        toast.show({
           title: '保存失败，请检查权限',
           icon: 'error'
         })
       }
     })
   } catch (e) {
-    uni.showToast({
+    toast.show({
       title: '保存失败',
       icon: 'error'
     })
@@ -288,7 +345,7 @@ const saveQrcode = async () => {
 
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
   padding: 0 0 40rpx 0;
 }
 
@@ -298,17 +355,13 @@ const saveQrcode = async () => {
 
 /* 输入卡片 */
 .input-card {
-  background: white;
-  border-radius: 20rpx;
-  padding: 40rpx;
   margin-bottom: 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
 }
 
 .section-title {
   font-size: 32rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
   margin-bottom: 30rpx;
 }
 
@@ -316,12 +369,12 @@ const saveQrcode = async () => {
   width: 100%;
   min-height: 280rpx;
   padding: 24rpx;
-  background: #f5f5f5;
-  border-radius: 12rpx;
+  background: $app-surface-muted;
+  border-radius: $app-radius-md;
   font-size: 30rpx;
-  color: #333;
+  color: $app-text-primary;
   line-height: 1.6;
-  border: none;
+  border: 2rpx solid transparent;
   box-sizing: border-box;
   display: block;
 }
@@ -329,7 +382,7 @@ const saveQrcode = async () => {
 .char-counter {
   text-align: right;
   font-size: 24rpx;
-  color: #999;
+  color: $app-text-tertiary;
   margin-top: 16rpx;
   margin-bottom: 30rpx;
 }
@@ -340,63 +393,20 @@ const saveQrcode = async () => {
   margin-bottom: 30rpx;
 }
 
-.action-btn {
+.action-btn-wrapper {
   flex: 1;
-  height: 80rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12rpx;
-  font-size: 28rpx;
-  font-weight: bold;
-  transition: all 0.3s;
-
-  &.secondary-btn {
-    background: white;
-    color: #667eea;
-    border: 2rpx solid #667eea;
-  }
-
-  &:active {
-    transform: scale(0.95);
-  }
-}
-
-.generate-btn {
-  width: 100%;
-  height: 100rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 16rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 32rpx;
-  font-weight: bold;
-  color: white;
-  box-shadow: 0 8rpx 24rpx rgba(102, 126, 234, 0.3);
-  transition: all 0.3s;
-
-  &.disabled {
-    opacity: 0.5;
-  }
-
-  &:active:not(.disabled) {
-    transform: scale(0.98);
-  }
+  min-width: 0;
 }
 
 /* 二维码卡片 */
 .qrcode-card {
-  background: white;
-  border-radius: 20rpx;
-  padding: 40rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  margin-bottom: 30rpx;
 }
 
 .qrcode-display {
   padding: 40rpx;
-  background: #f5f5f5;
-  border-radius: 16rpx;
+  background: $app-surface-muted;
+  border-radius: $app-radius-md;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -414,51 +424,32 @@ const saveQrcode = async () => {
   margin-bottom: 30rpx;
 }
 
-.qr-action-btn {
-  flex: 1;
-  height: 80rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border-radius: 12rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28rpx;
-  font-weight: bold;
-  box-shadow: 0 4rpx 12rpx rgba(102, 126, 234, 0.3);
-  transition: all 0.3s;
-
-  &:active {
-    transform: scale(0.95);
-  }
-}
-
 .text-preview {
   padding: 24rpx;
-  background: #f5f5f5;
-  border-radius: 12rpx;
+  background: $app-surface-muted;
+  border-radius: $app-radius-md;
 }
 
 .preview-title {
   font-size: 28rpx;
-  color: #666;
+  color: $app-text-secondary;
   margin-bottom: 16rpx;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .preview-content {
   font-size: 28rpx;
-  color: #333;
+  color: $app-text-primary;
   line-height: 1.6;
   word-break: break-all;
 }
 
 /* 空状态 */
 .empty-state {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 120rpx 40rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow: $app-shadow-soft;
   text-align: center;
 }
 
@@ -470,15 +461,15 @@ const saveQrcode = async () => {
 
 .empty-text {
   font-size: 32rpx;
-  color: #666;
-  font-weight: bold;
+  color: $app-text-secondary;
+  font-weight: 600;
   display: block;
   margin-bottom: 16rpx;
 }
 
 .empty-hint {
   font-size: 26rpx;
-  color: #999;
+  color: $app-text-tertiary;
   display: block;
 }
 

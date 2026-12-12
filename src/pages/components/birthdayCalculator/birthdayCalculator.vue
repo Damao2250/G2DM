@@ -1,5 +1,5 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <!-- 页面头部 -->
     <PageHeader title="🎂 生日/星座计算" subtitle="查看你的星座运势" />
 
@@ -7,7 +7,7 @@
     <view class="page-content">
       <!-- 输入区域 -->
       <view class="input-section">
-        <view class="input-card">
+        <AppCard padding="lg">
           <view class="input-item">
             <text class="input-label">出生日期</text>
             <picker mode="date" @change="onDateChange" :value="birthDate">
@@ -18,25 +18,18 @@
             </picker>
           </view>
 
-          <view class="input-item">
-            <text class="input-label">是否为农历</text>
-            <view class="radio-group">
-              <label class="radio-item">
-                <radio :checked="!isLunar" @change="isLunar = false" />
-                <text>阳历</text>
-              </label>
-              <label class="radio-item">
-                <radio :checked="isLunar" @change="isLunar = true" />
-                <text>农历</text>
-              </label>
-            </view>
-          </view>
-
-          <button class="calculate-btn" @click="calculateZodiac" :disabled="!birthDate">
-            <text class="btn-icon">✨</text>
-            <text class="btn-text">查看详情</text>
-          </button>
-        </view>
+          <AppButton
+            class="submit-btn"
+            variant="primary"
+            size="lg"
+            block
+            icon="star"
+            :disabled="!birthDate"
+            @click="calculateZodiac"
+          >
+            查看详情
+          </AppButton>
+        </AppCard>
       </view>
 
       <!-- 结果展示 -->
@@ -137,6 +130,7 @@
         </view>
       </view>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
@@ -153,12 +147,18 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import { toast } from '@/utils/feedback'
 import { ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
 import dayjs from '@/utils/dayjs'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 const birthDate = ref('')
-const isLunar = ref(false)
 const showResult = ref(false)
 
 // 星座信息
@@ -196,24 +196,186 @@ const zodiacList = ref([
  */
 const getZodiacByDate = (month: number, day: number) => {
   const zodiacs = [
-    { name: '摩羯座', emoji: '♑', startMonth: 12, startDay: 22, endMonth: 1, endDay: 19, symbol: '山羊', element: '土', lucky: [3, 7], color: '#8B4513', colorName: '棕色', traits: ['坚定', '务实', '谨慎', '成熟'] },
-    { name: '水瓶座', emoji: '♒', startMonth: 1, startDay: 20, endMonth: 2, endDay: 18, symbol: '水瓶', element: '风', lucky: [4, 8], color: '#87CEEB', colorName: '天蓝色', traits: ['创新', '独立', '理性', '友善'] },
-    { name: '双鱼座', emoji: '♓', startMonth: 2, startDay: 19, endMonth: 3, endDay: 20, symbol: '鱼', element: '水', lucky: [3, 9], color: '#4169E1', colorName: '皇家蓝', traits: ['温柔', '梦幻', '同情', '直觉'] },
-    { name: '白羊座', emoji: '♈', startMonth: 3, startDay: 21, endMonth: 4, endDay: 19, symbol: '羊', element: '火', lucky: [5, 8], color: '#FF6347', colorName: '番茄红', traits: ['热情', '勇敢', '直率', '冒险'] },
-    { name: '金牛座', emoji: '♉', startMonth: 4, startDay: 20, endMonth: 5, endDay: 20, symbol: '公牛', element: '土', lucky: [2, 6], color: '#228B22', colorName: '森林绿', traits: ['稳定', '踏实', '温和', '执着'] },
-    { name: '双子座', emoji: '♊', startMonth: 5, startDay: 21, endMonth: 6, endDay: 20, symbol: '双人', element: '风', lucky: [3, 5], color: '#FFD700', colorName: '金黄色', traits: ['聪慧', '灵活', '好奇', '善辩'] },
-    { name: '巨蟹座', emoji: '♋', startMonth: 6, startDay: 21, endMonth: 7, endDay: 22, symbol: '螃蟹', element: '水', lucky: [2, 7], color: '#FFFFFF', colorName: '白色', traits: ['体贴', '敏感', '慈爱', '保护'] },
-    { name: '狮子座', emoji: '♌', startMonth: 7, startDay: 23, endMonth: 8, endDay: 22, symbol: '狮子', element: '火', lucky: [1, 9], color: '#FFD700', colorName: '金黄色', traits: ['热烈', '自信', '慷慨', '领导'] },
-    { name: '处女座', emoji: '♍', startMonth: 8, startDay: 23, endMonth: 9, endDay: 22, symbol: '处女', element: '土', lucky: [4, 6], color: '#8FBC8F', colorName: '暗海绿', traits: ['谨慎', '细致', '务实', '挑剔'] },
-    { name: '天秤座', emoji: '♎', startMonth: 9, startDay: 23, endMonth: 10, endDay: 22, symbol: '天秤', element: '风', lucky: [4, 7], color: '#FFB6C1', colorName: '浅粉色', traits: ['优雅', '公正', '外交', '犹豫'] },
-    { name: '天蝎座', emoji: '♏', startMonth: 10, startDay: 23, endMonth: 11, endDay: 21, symbol: '蝎子', element: '水', lucky: [1, 8], color: '#8B0000', colorName: '深红色', traits: ['神秘', '深沉', '专注', '执着'] },
-    { name: '射手座', emoji: '♐', startMonth: 11, startDay: 22, endMonth: 12, endDay: 21, symbol: '弓箭手', element: '火', lucky: [3, 9], color: '#9370DB', colorName: '中紫色', traits: ['乐观', '直率', '冒险', '哲学'] }
+    {
+      name: '摩羯座',
+      emoji: '♑',
+      startMonth: 12,
+      startDay: 22,
+      endMonth: 1,
+      endDay: 19,
+      symbol: '山羊',
+      element: '土',
+      lucky: [3, 7],
+      color: '#8B4513',
+      colorName: '棕色',
+      traits: ['坚定', '务实', '谨慎', '成熟']
+    },
+    {
+      name: '水瓶座',
+      emoji: '♒',
+      startMonth: 1,
+      startDay: 20,
+      endMonth: 2,
+      endDay: 18,
+      symbol: '水瓶',
+      element: '风',
+      lucky: [4, 8],
+      color: '#87CEEB',
+      colorName: '天蓝色',
+      traits: ['创新', '独立', '理性', '友善']
+    },
+    {
+      name: '双鱼座',
+      emoji: '♓',
+      startMonth: 2,
+      startDay: 19,
+      endMonth: 3,
+      endDay: 20,
+      symbol: '鱼',
+      element: '水',
+      lucky: [3, 9],
+      color: '#4169E1',
+      colorName: '皇家蓝',
+      traits: ['温柔', '梦幻', '同情', '直觉']
+    },
+    {
+      name: '白羊座',
+      emoji: '♈',
+      startMonth: 3,
+      startDay: 21,
+      endMonth: 4,
+      endDay: 19,
+      symbol: '羊',
+      element: '火',
+      lucky: [5, 8],
+      color: '#FF6347',
+      colorName: '番茄红',
+      traits: ['热情', '勇敢', '直率', '冒险']
+    },
+    {
+      name: '金牛座',
+      emoji: '♉',
+      startMonth: 4,
+      startDay: 20,
+      endMonth: 5,
+      endDay: 20,
+      symbol: '公牛',
+      element: '土',
+      lucky: [2, 6],
+      color: '#228B22',
+      colorName: '森林绿',
+      traits: ['稳定', '踏实', '温和', '执着']
+    },
+    {
+      name: '双子座',
+      emoji: '♊',
+      startMonth: 5,
+      startDay: 21,
+      endMonth: 6,
+      endDay: 20,
+      symbol: '双人',
+      element: '风',
+      lucky: [3, 5],
+      color: '#FFD700',
+      colorName: '金黄色',
+      traits: ['聪慧', '灵活', '好奇', '善辩']
+    },
+    {
+      name: '巨蟹座',
+      emoji: '♋',
+      startMonth: 6,
+      startDay: 21,
+      endMonth: 7,
+      endDay: 22,
+      symbol: '螃蟹',
+      element: '水',
+      lucky: [2, 7],
+      color: '#FFFFFF',
+      colorName: '白色',
+      traits: ['体贴', '敏感', '慈爱', '保护']
+    },
+    {
+      name: '狮子座',
+      emoji: '♌',
+      startMonth: 7,
+      startDay: 23,
+      endMonth: 8,
+      endDay: 22,
+      symbol: '狮子',
+      element: '火',
+      lucky: [1, 9],
+      color: '#FFD700',
+      colorName: '金黄色',
+      traits: ['热烈', '自信', '慷慨', '领导']
+    },
+    {
+      name: '处女座',
+      emoji: '♍',
+      startMonth: 8,
+      startDay: 23,
+      endMonth: 9,
+      endDay: 22,
+      symbol: '处女',
+      element: '土',
+      lucky: [4, 6],
+      color: '#8FBC8F',
+      colorName: '暗海绿',
+      traits: ['谨慎', '细致', '务实', '挑剔']
+    },
+    {
+      name: '天秤座',
+      emoji: '♎',
+      startMonth: 9,
+      startDay: 23,
+      endMonth: 10,
+      endDay: 22,
+      symbol: '天秤',
+      element: '风',
+      lucky: [4, 7],
+      color: '#FFB6C1',
+      colorName: '浅粉色',
+      traits: ['优雅', '公正', '外交', '犹豫']
+    },
+    {
+      name: '天蝎座',
+      emoji: '♏',
+      startMonth: 10,
+      startDay: 23,
+      endMonth: 11,
+      endDay: 21,
+      symbol: '蝎子',
+      element: '水',
+      lucky: [1, 8],
+      color: '#8B0000',
+      colorName: '深红色',
+      traits: ['神秘', '深沉', '专注', '执着']
+    },
+    {
+      name: '射手座',
+      emoji: '♐',
+      startMonth: 11,
+      startDay: 22,
+      endMonth: 12,
+      endDay: 21,
+      symbol: '弓箭手',
+      element: '火',
+      lucky: [3, 9],
+      color: '#9370DB',
+      colorName: '中紫色',
+      traits: ['乐观', '直率', '冒险', '哲学']
+    }
   ]
 
   for (const zodiac of zodiacs) {
-    const isInRange = (zodiac.startMonth < zodiac.endMonth) ? 
-      (month === zodiac.startMonth && day >= zodiac.startDay) || (month === zodiac.endMonth && day <= zodiac.endDay) || (month > zodiac.startMonth && month < zodiac.endMonth) :
-      (month === zodiac.startMonth && day >= zodiac.startDay) || (month === zodiac.endMonth && day <= zodiac.endDay) || month > zodiac.startMonth || month < zodiac.endMonth
+    const isInRange =
+      zodiac.startMonth < zodiac.endMonth
+        ? (month === zodiac.startMonth && day >= zodiac.startDay) ||
+          (month === zodiac.endMonth && day <= zodiac.endDay) ||
+          (month > zodiac.startMonth && month < zodiac.endMonth)
+        : (month === zodiac.startMonth && day >= zodiac.startDay) ||
+          (month === zodiac.endMonth && day <= zodiac.endDay) ||
+          month > zodiac.startMonth ||
+          month < zodiac.endMonth
 
     if (isInRange) {
       return zodiac
@@ -228,14 +390,15 @@ const getZodiacByDate = (month: number, day: number) => {
  */
 const getChineseZodiac = (year: number) => {
   const zodiacs = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪']
-  return zodiacs[(year - 1900) % 12]
+  const offset = (((year - 1900) % 12) + 12) % 12
+  return zodiacs[offset]
 }
 
 /**
  * 日期变化回调
  */
-const onDateChange = (e: any) => {
-  birthDate.value = e.detail.value
+const onDateChange = (event: Event) => {
+  birthDate.value = (event as unknown as { detail: { value: string } }).detail.value
 }
 
 /**
@@ -243,7 +406,7 @@ const onDateChange = (e: any) => {
  */
 const calculateZodiac = () => {
   if (!birthDate.value) {
-    uni.showToast({
+    toast.show({
       title: '请选择出生日期',
       icon: 'none'
     })
@@ -298,7 +461,7 @@ const calculateZodiac = () => {
  * 设置生日提醒
  */
 const setBirthdayReminder = () => {
-  uni.showToast({
+  toast.show({
     title: '提醒已设置',
     duration: 1000
   })
@@ -306,9 +469,11 @@ const setBirthdayReminder = () => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: linear-gradient(135deg, #fff5f7 0%, #f0f4ff 100%);
+  background: linear-gradient(135deg, $app-bg-primary 0%, $app-bg-primary 100%);
   padding: 0 0 40rpx 0;
 }
 
@@ -319,13 +484,6 @@ const setBirthdayReminder = () => {
 /* 输入区域 */
 .input-section {
   margin-bottom: 30rpx;
-}
-
-.input-card {
-  background: white;
-  border-radius: 20rpx;
-  padding: 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
 }
 
 .input-item {
@@ -339,7 +497,7 @@ const setBirthdayReminder = () => {
 .input-label {
   display: block;
   font-size: 28rpx;
-  color: #666;
+  color: $app-text-secondary;
   font-weight: 500;
   margin-bottom: 12rpx;
 }
@@ -348,68 +506,22 @@ const setBirthdayReminder = () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12rpx 14rpx;
-  border: 2rpx solid #e8d7ff;
-  border-radius: 12rpx;
-  background: #faf8ff;
-  height: 64rpx;
+  height: 88rpx;
+  padding: 0 24rpx;
+  background: $app-surface-muted;
+  border: 2rpx solid transparent;
+  border-radius: $app-radius-md;
   font-size: 28rpx;
-  color: #333;
+  color: $app-text-primary;
 }
 
 .picker-arrow {
   font-size: 20rpx;
-  color: #999;
+  color: $app-text-tertiary;
 }
 
-/* 单选按钮 */
-.radio-group {
-  display: flex;
-  gap: 20rpx;
-}
-
-.radio-item {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  font-size: 28rpx;
-  color: #666;
-}
-
-radio {
-  transform: scale(0.8);
-}
-
-.calculate-btn {
-  width: 100%;
-  height: 88rpx;
+.submit-btn {
   margin-top: 24rpx;
-  border: none;
-  border-radius: 16rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  font-size: 32rpx;
-  font-weight: bold;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12rpx;
-
-  &:disabled {
-    opacity: 0.5;
-  }
-
-  &:active:not(:disabled) {
-    transform: scale(0.98);
-  }
-}
-
-.btn-icon {
-  font-size: 36rpx;
-}
-
-.btn-text {
-  font-size: 32rpx;
 }
 
 /* 结果区域 */
@@ -418,11 +530,13 @@ radio {
 }
 
 .info-card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 30rpx;
   margin-bottom: 24rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2rpx 8rpx rgba(0, 0, 0, 0.04),
+    0 12rpx 32rpx rgba(0, 0, 0, 0.06);
 }
 
 .info-header {
@@ -443,22 +557,24 @@ radio {
 
 .info-title {
   font-size: 36rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
 }
 
 .info-date {
   font-size: 24rpx;
-  color: #999;
+  color: $app-text-tertiary;
 }
 
 /* 详细信息 */
 .details-card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 30rpx;
   margin-bottom: 24rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2rpx 8rpx rgba(0, 0, 0, 0.04),
+    0 12rpx 32rpx rgba(0, 0, 0, 0.06);
 }
 
 .detail-item {
@@ -466,7 +582,7 @@ radio {
   justify-content: space-between;
   align-items: center;
   padding: 18rpx 0;
-  border-bottom: 1rpx solid #f0f0f0;
+  border-bottom: 1rpx solid $app-surface-muted;
 
   &:last-child {
     border-bottom: none;
@@ -475,14 +591,14 @@ radio {
 
 .detail-label {
   font-size: 28rpx;
-  color: #666;
+  color: $app-text-secondary;
   font-weight: 500;
 }
 
 .detail-value {
   font-size: 28rpx;
-  color: #333;
-  font-weight: bold;
+  color: $app-text-primary;
+  font-weight: 600;
 }
 
 .color-display {
@@ -495,27 +611,29 @@ radio {
   width: 32rpx;
   height: 32rpx;
   border-radius: 50%;
-  border: 2rpx solid #e0e0e0;
+  border: 1rpx solid rgba(60, 60, 67, 0.12);
 }
 
 .color-name {
   font-size: 28rpx;
-  color: #333;
+  color: $app-text-primary;
 }
 
 /* 性格特点 */
 .traits-card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 30rpx;
   margin-bottom: 24rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2rpx 8rpx rgba(0, 0, 0, 0.04),
+    0 12rpx 32rpx rgba(0, 0, 0, 0.06);
 }
 
 .traits-title {
   font-size: 32rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
   margin-bottom: 20rpx;
 }
 
@@ -527,27 +645,29 @@ radio {
 
 .trait-tag {
   padding: 10rpx 18rpx;
-  background: linear-gradient(135deg, #667eea15, #764ba215);
-  border: 1rpx solid #667eea;
-  border-radius: 20rpx;
+  background: linear-gradient(135deg, rgba(0, 122, 255, 0.08), rgba(0, 98, 204, 0.08));
+  border: 1rpx solid $app-primary-color;
+  border-radius: 28rpx;
   font-size: 26rpx;
-  color: #667eea;
+  color: $app-primary-color;
   font-weight: 500;
 }
 
 /* 生日提醒 */
 .birthday-section {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 40rpx 30rpx;
   margin-bottom: 24rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2rpx 8rpx rgba(0, 0, 0, 0.04),
+    0 12rpx 32rpx rgba(0, 0, 0, 0.06);
   text-align: center;
 }
 
 .birthday-label {
   font-size: 28rpx;
-  color: #999;
+  color: $app-text-tertiary;
   margin-bottom: 20rpx;
 }
 
@@ -561,13 +681,13 @@ radio {
 
 .days-number {
   font-size: 56rpx;
-  font-weight: bold;
-  color: #764ba2;
+  font-weight: 600;
+  color: $app-primary-dark;
 }
 
 .days-label {
   font-size: 32rpx;
-  color: #666;
+  color: $app-text-secondary;
   margin-bottom: 8rpx;
 }
 
@@ -575,9 +695,9 @@ radio {
   width: 100%;
   height: 80rpx;
   border: none;
-  border-radius: 12rpx;
-  background: #f0f0f0;
-  color: #666;
+  border-radius: 20rpx;
+  background: $app-surface-muted;
+  color: $app-text-secondary;
   font-size: 28rpx;
   display: flex;
   align-items: center;
@@ -585,7 +705,7 @@ radio {
   gap: 8rpx;
 
   &:active {
-    background: #e8e8e8;
+    background: $app-border;
   }
 }
 
@@ -597,7 +717,7 @@ radio {
   gap: 8rpx;
   padding: 20rpx 0;
   font-size: 26rpx;
-  color: #999;
+  color: $app-text-tertiary;
 }
 
 .tips-icon {
@@ -607,16 +727,18 @@ radio {
 
 /* 星座列表 */
 .zodiac-guide {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2rpx 8rpx rgba(0, 0, 0, 0.04),
+    0 12rpx 32rpx rgba(0, 0, 0, 0.06);
 }
 
 .guide-title {
   font-size: 32rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
   margin-bottom: 24rpx;
 }
 
@@ -628,8 +750,8 @@ radio {
 
 .zodiac-item {
   padding: 16rpx;
-  background: #f5f5f5;
-  border-radius: 12rpx;
+  background: $app-bg-primary;
+  border-radius: 20rpx;
   display: flex;
   align-items: center;
   gap: 12rpx;
@@ -649,12 +771,12 @@ radio {
 .zodiac-name {
   font-size: 26rpx;
   font-weight: 600;
-  color: #333;
+  color: $app-text-primary;
 }
 
 .zodiac-date {
   font-size: 20rpx;
-  color: #999;
+  color: $app-text-tertiary;
 }
 
 @keyframes slideUp {
@@ -669,7 +791,8 @@ radio {
 }
 
 @keyframes bounce {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0);
   }
   50% {

@@ -3,7 +3,7 @@ interface UniErrorLike {
   message?: string
 }
 
-export const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export const getErrorMessage = (error: unknown, fallback: string) => {
   if (typeof error === 'object' && error !== null) {
@@ -40,7 +40,7 @@ export const exportCanvasImage = async (
           canvasId,
           destWidth: width,
           destHeight: height,
-          success: res => {
+          success: (res) => {
             resolve(res.tempFilePath)
           },
           fail: reject
@@ -56,8 +56,8 @@ export const exportCanvasImage = async (
   throw lastError ?? new Error('导出图片失败')
 }
 
-export const flushCanvasDraw = (ctx: any) =>
-  new Promise<void>(resolve => {
+export const flushCanvasDraw = (ctx: UniNamespace.CanvasContext) =>
+  new Promise<void>((resolve) => {
     if (typeof ctx.draw !== 'function') {
       resolve()
       return
@@ -69,7 +69,7 @@ export const flushCanvasDraw = (ctx: any) =>
   })
 
 export const drawRoundedRect = (
-  ctx: any,
+  ctx: UniNamespace.CanvasContext,
   x: number,
   y: number,
   width: number,
@@ -91,7 +91,7 @@ export const drawRoundedRect = (
   ctx.closePath()
 }
 
-export const wrapCanvasText = (ctx: any, text: string, maxWidth: number) => {
+export const wrapCanvasText = (ctx: UniNamespace.CanvasContext, text: string, maxWidth: number) => {
   const lines: string[] = []
   let currentLine = ''
 

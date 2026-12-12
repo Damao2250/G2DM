@@ -1,32 +1,19 @@
-export interface RawSensorAxes {
+interface RawSensorAxes {
   x?: number | string | null
   y?: number | string | null
   z?: number | string | null
 }
 
-export interface DeviceMotionPayload {
-  acceleration?: RawSensorAxes | null
-}
-
-export interface CompassPayload {
+interface CompassPayload {
   direction?: number | string | null
 }
 
 interface UniSensorApi {
   onCompassChange?: (callback: (payload: CompassPayload) => void) => void
   offCompassChange?: () => void
-  onCompass?: (callback: (payload: CompassPayload) => void) => void
-  offCompass?: () => void
   onAccelerometerChange?: (callback: (payload: RawSensorAxes) => void) => void
   offAccelerometerChange?: () => void
-  onAccelerometer?: (callback: (payload: RawSensorAxes) => void) => void
-  offAccelerometer?: () => void
-  onDeviceMotionChange?: (callback: (payload: DeviceMotionPayload) => void) => void
-  offDeviceMotionChange?: () => void
-  startCompass?: (options: {
-    success?: () => void
-    fail?: () => void
-  }) => void
+  startCompass?: (options: { success?: () => void; fail?: () => void }) => void
   stopCompass?: () => void
   startAccelerometer?: (options: {
     interval?: 'game' | 'ui' | 'normal'
@@ -62,7 +49,19 @@ const toFiniteNumber = (value: unknown) => {
   return null
 }
 
-export const normalizeAngle = (angle: number) => (angle % FULL_CIRCLE + FULL_CIRCLE) % FULL_CIRCLE
+const toAxes = (payload: RawSensorAxes): SensorAxes | null => {
+  const x = toFiniteNumber(payload.x)
+  const y = toFiniteNumber(payload.y)
+  const z = toFiniteNumber(payload.z)
+
+  if (x === null || y === null || z === null) {
+    return null
+  }
+
+  return { x, y, z }
+}
+
+export const normalizeAngle = (angle: number) => ((angle % FULL_CIRCLE) + FULL_CIRCLE) % FULL_CIRCLE
 
 export const getDirectionName = (angle: number): string => {
   const safeAngle = normalizeAngle(angle)
@@ -87,30 +86,6 @@ export const getDirectionName = (angle: number): string => {
   return '北'
 }
 
-export const resolveSensorAxes = (payload: RawSensorAxes | DeviceMotionPayload | null | undefined) => {
-  if (!payload || typeof payload !== 'object') {
-    return null
-  }
-
-  const source =
-    'acceleration' in payload && payload.acceleration
-      ? payload.acceleration
-      : (payload as RawSensorAxes)
-  const x = toFiniteNumber(source.x)
-  const y = toFiniteNumber(source.y)
-  const z = toFiniteNumber(source.z)
-
-  if (x === null || y === null || z === null) {
-    return null
-  }
-
-  return {
-    x,
-    y,
-    z
-  }
-}
-
 export const getTiltFromAxes = (axes: SensorAxes) => {
   const { x, y, z } = axes
   const roll = Math.atan2(y, Math.sqrt(x * x + z * z)) * (180 / Math.PI)
@@ -128,57 +103,38 @@ export const registerCompassListener = (
   api: ReturnType<typeof createSensorApi>,
   callback: (angle: number) => void
 ) => {
-  const handler = (payload: CompassPayload) => {
+  if (typeof api.onCompassChange !== 'function') {
+    return false
+  }
+
+  api.onCompassChange((payload) => {
     const direction = toFiniteNumber(payload.direction)
 
-    if (direction === null) {
-      return
+    if (direction !== null) {
+      callback(normalizeAngle(direction))
     }
+  })
 
-    callback(normalizeAngle(direction))
-  }
-
-  if (typeof api.onCompassChange === 'function') {
-    api.onCompassChange(handler)
-    return true
-  }
-
-  if (typeof api.onCompass === 'function') {
-    api.onCompass(handler)
-    return true
-  }
-
-  return false
+  return true
 }
 
 export const registerAccelerometerListener = (
   api: ReturnType<typeof createSensorApi>,
   callback: (axes: SensorAxes) => void
 ) => {
-  const handler = (payload: RawSensorAxes | DeviceMotionPayload) => {
-    const axes = resolveSensorAxes(payload)
+  if (typeof api.onAccelerometerChange !== 'function') {
+    return false
+  }
+
+  api.onAccelerometerChange((payload) => {
+    const axes = toAxes(payload)
 
     if (axes) {
       callback(axes)
     }
-  }
+  })
 
-  if (typeof api.onAccelerometerChange === 'function') {
-    api.onAccelerometerChange(handler)
-    return true
-  }
-
-  if (typeof api.onAccelerometer === 'function') {
-    api.onAccelerometer(handler)
-    return true
-  }
-
-  if (typeof api.onDeviceMotionChange === 'function') {
-    api.onDeviceMotionChange(handler)
-    return true
-  }
-
-  return false
+  return true
 }
 
 export const startCompassSensor = async (api: ReturnType<typeof createSensorApi>) => {
@@ -186,7 +142,7 @@ export const startCompassSensor = async (api: ReturnType<typeof createSensorApi>
     return false
   }
 
-  return await new Promise<boolean>(resolve => {
+  return await new Promise<boolean>((resolve) => {
     api.startCompass?.({
       success: () => resolve(true),
       fail: () => resolve(false)
@@ -200,7 +156,7 @@ export const startAccelerometerSensor = async (api: ReturnType<typeof createSens
   }
 
   const startWithOptions = (options?: { interval?: 'game' | 'ui' | 'normal' }) =>
-    new Promise<boolean>(resolve => {
+    new Promise<boolean>((resolve) => {
       api.startAccelerometer?.({
         ...options,
         success: () => resolve(true),
@@ -215,35 +171,12 @@ export const startAccelerometerSensor = async (api: ReturnType<typeof createSens
   return await startWithOptions()
 }
 
-export const stopCompassListener = (api: ReturnType<typeof createSensorApi>) => {
-  if (typeof api.offCompassChange === 'function') {
-    api.offCompassChange()
-    return
-  }
-
-  api.offCompass?.()
-}
-
-export const stopAccelerometerListener = (api: ReturnType<typeof createSensorApi>) => {
-  if (typeof api.offAccelerometerChange === 'function') {
-    api.offAccelerometerChange()
-    return
-  }
-
-  if (typeof api.offAccelerometer === 'function') {
-    api.offAccelerometer()
-    return
-  }
-
-  api.offDeviceMotionChange?.()
-}
-
 export const stopCompassSensor = (api: ReturnType<typeof createSensorApi>) => {
-  stopCompassListener(api)
+  api.offCompassChange?.()
   api.stopCompass?.()
 }
 
 export const stopAccelerometerSensor = (api: ReturnType<typeof createSensorApi>) => {
-  stopAccelerometerListener(api)
+  api.offAccelerometerChange?.()
   api.stopAccelerometer?.()
 }

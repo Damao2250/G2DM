@@ -9,6 +9,7 @@ interface NavigateToOptions {
        "/pages/components/birthdayCalculator/birthdayCalculator" |
        "/pages/components/convertCurrency/convertCurrency" |
        "/pages/components/countdown/countdown" |
+       "/pages/components/dataManager/dataManager" |
        "/pages/components/deviceInfo/deviceInfo" |
        "/pages/components/discountCalculator/discountCalculator" |
        "/pages/components/matchCalculator/matchCalculator" |
@@ -18,12 +19,14 @@ interface NavigateToOptions {
        "/pages/components/randomDecider/randomDecider" |
        "/pages/components/randomNumber/randomNumber" |
        "/pages/components/relativeCalculator/relativeCalculator" |
+       "/pages/components/settingsSync/settingsSync" |
        "/pages/components/systemSettings/systemSettings" |
        "/pages/components/timeNow/timeNow" |
        "/pages/components/toolsManager/toolsManager" |
        "/pages/components/unitConvert/unitConvert" |
        "/pkg-health/bmiCalculator/bmiCalculator" |
        "/pkg-device/compass/compass" |
+       "/pkg-more/designSystem/designSystem" |
        "/pkg-more/destinyPanel/destinyPanel" |
        "/pkg-more/directionEasterEgg/directionEasterEgg" |
        "/pkg-more/emergencyShow/emergencyShow" |
@@ -32,8 +35,7 @@ interface NavigateToOptions {
        "/pkg-more/procrastinationStarter/procrastinationStarter" |
        "/pkg-more/resultCardFactory/resultCardFactory" |
        "/pkg-more/reverseDecider/reverseDecider" |
-       "/pkg-more/timeCapsule/timeCapsule" |
-       "/pkg-more/toolBlindBox/toolBlindBox";
+       "/pkg-more/timeCapsule/timeCapsule";
 }
 interface RedirectToOptions extends NavigateToOptions {}
 

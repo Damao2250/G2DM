@@ -11,10 +11,18 @@
         <view class="config-section">
           <view class="config-title">模式配置</view>
           <view class="config-options">
-            <button class="config-btn" :class="{ active: mode === 'smart' }" @tap="changeMode('smart')">
+            <button
+              class="config-btn"
+              :class="{ active: mode === 'smart' }"
+              @tap="changeMode('smart')"
+            >
               智能陪练
             </button>
-            <button class="config-btn" :class="{ active: mode === 'double' }" @tap="changeMode('double')">
+            <button
+              class="config-btn"
+              :class="{ active: mode === 'double' }"
+              @tap="changeMode('double')"
+            >
               双人模式
             </button>
           </view>
@@ -64,12 +72,18 @@
         <view class="guide-focus">{{ beginnerGuide.focus }}</view>
         <view class="guide-suggestion">{{ beginnerGuide.suggestion }}</view>
         <view class="guide-points">
-          <text v-for="point in beginnerGuide.points" :key="point" class="guide-point">• {{ point }}</text>
+          <text v-for="point in beginnerGuide.points" :key="point" class="guide-point"
+            >• {{ point }}</text
+          >
         </view>
       </view>
 
       <view class="control-bar">
-        <button class="action-btn secondary" :disabled="history.length === 0" @tap="rollbackLastAction">
+        <button
+          class="action-btn secondary"
+          :disabled="history.length === 0"
+          @tap="rollbackLastAction"
+        >
           撤回一步
         </button>
         <button class="action-btn ghost" @tap="passTurn">暂缓记录</button>
@@ -108,7 +122,11 @@
           >
             <view v-if="cell.guided && !cell.tone" class="guide-ring"></view>
             <view v-if="cell.star && !cell.tone" class="star-dot"></view>
-            <view v-if="cell.tone" class="marker" :class="[cell.tone, cell.highlighted ? 'highlighted' : '']"></view>
+            <view
+              v-if="cell.tone"
+              class="marker"
+              :class="[cell.tone, cell.highlighted ? 'highlighted' : '']"
+            ></view>
           </view>
         </view>
 
@@ -161,7 +179,8 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { toast } from '@/utils/feedback'
+import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 
 const emit = defineEmits<{
@@ -250,7 +269,7 @@ const toneLabelMap: Record<Tone, string> = {
   light: '浅色方案'
 }
 
-const board = ref(createBoard())
+const board = shallowRef(createBoard())
 const mode = ref<Mode>('smart')
 const smartLevel = ref(3)
 const activeTone = ref<Tone>(HUMAN_TONE)
@@ -268,7 +287,9 @@ let autoTimer: ReturnType<typeof setTimeout> | null = null
 
 const boardCells = computed<CellView[]>(() => {
   const highlightSet = new Set(highlightedKeys.value)
-  const guideKey = beginnerHintCell.value ? buildKey(beginnerHintCell.value.row, beginnerHintCell.value.col) : ''
+  const guideKey = beginnerHintCell.value
+    ? buildKey(beginnerHintCell.value.row, beginnerHintCell.value.col)
+    : ''
   const cells: CellView[] = []
 
   for (let row = 0; row < BOARD_SIZE; row++) {
@@ -337,7 +358,12 @@ const statusSubtitle = computed(() => {
 })
 
 const beginnerHintCell = computed(() => {
-  if (!showBeginnerGuide.value || roundFinished.value || autoThinking.value || activeTone.value !== HUMAN_TONE) {
+  if (
+    !showBeginnerGuide.value ||
+    roundFinished.value ||
+    autoThinking.value ||
+    activeTone.value !== HUMAN_TONE
+  ) {
     return null
   }
 
@@ -454,7 +480,9 @@ onBeforeUnmount(() => {
 })
 
 function createBoard() {
-  return Array.from({ length: BOARD_SIZE }, () => Array.from({ length: BOARD_SIZE }, () => null as BoardCellTone))
+  return Array.from({ length: BOARD_SIZE }, () =>
+    Array.from({ length: BOARD_SIZE }, () => null as BoardCellTone)
+  )
 }
 
 function cloneBoard(source: BoardCellTone[][]) {
@@ -466,11 +494,17 @@ function buildKey(row: number, col: number) {
 }
 
 function serializeBoard(source: BoardCellTone[][]) {
-  return source.map((row) => row.map((cell) => {
-    if (cell === 'deep') return 'd'
-    if (cell === 'light') return 'l'
-    return '_'
-  }).join('')).join('|')
+  return source
+    .map((row) =>
+      row
+        .map((cell) => {
+          if (cell === 'deep') return 'd'
+          if (cell === 'light') return 'l'
+          return '_'
+        })
+        .join('')
+    )
+    .join('|')
 }
 
 function isInside(row: number, col: number) {
@@ -573,7 +607,13 @@ function clearAutoTimer() {
   }
 }
 
-function attemptPlace(source: BoardCellTone[][], row: number, col: number, tone: Tone, blockedLoopKey: string | null): AttemptResult {
+function attemptPlace(
+  source: BoardCellTone[][],
+  row: number,
+  col: number,
+  tone: Tone,
+  blockedLoopKey: string | null
+): AttemptResult {
   if (source[row][col]) {
     return { valid: false, reason: 'occupied' }
   }
@@ -625,9 +665,7 @@ function attemptPlace(source: BoardCellTone[][], row: number, col: number, tone:
   }
 
   const nextLoopBlockKey =
-    removedCount === 1 && ownGroup.cells.length === 1
-      ? serializeBoard(source)
-      : null
+    removedCount === 1 && ownGroup.cells.length === 1 ? serializeBoard(source) : null
 
   highlighted.push(buildKey(row, col))
 
@@ -742,7 +780,6 @@ function resetBoard() {
   board.value = createBoard()
   history.value = []
   activeTone.value = HUMAN_TONE
-  mode.value = mode.value
   consecutivePasses.value = 0
   roundFinished.value = false
   loopBlockKey.value = null
@@ -784,7 +821,7 @@ function applyPlace(row: number, col: number, tone: Tone) {
 
 function handleCellTap(row: number, col: number) {
   if (roundFinished.value) {
-    uni.showToast({
+    toast.show({
       title: '请先处理本轮汇总',
       icon: 'none'
     })
@@ -792,7 +829,7 @@ function handleCellTap(row: number, col: number) {
   }
 
   if (autoThinking.value) {
-    uni.showToast({
+    toast.show({
       title: '正在推演中',
       icon: 'none'
     })
@@ -800,7 +837,7 @@ function handleCellTap(row: number, col: number) {
   }
 
   if (mode.value === 'smart' && activeTone.value !== HUMAN_TONE) {
-    uni.showToast({
+    toast.show({
       title: '当前轮到智能陪练',
       icon: 'none'
     })
@@ -816,7 +853,7 @@ function handleCellTap(row: number, col: number) {
       loop: '当前需要避开回环复现'
     }
 
-    uni.showToast({
+    toast.show({
       title: titleMap[result.reason!],
       icon: 'none'
     })
@@ -830,7 +867,7 @@ function handleCellTap(row: number, col: number) {
 
 function passTurn() {
   if (roundFinished.value) {
-    uni.showToast({
+    toast.show({
       title: '本轮汇总已生成',
       icon: 'none'
     })
@@ -838,7 +875,7 @@ function passTurn() {
   }
 
   if (autoThinking.value) {
-    uni.showToast({
+    toast.show({
       title: '正在推演中',
       icon: 'none'
     })
@@ -846,7 +883,7 @@ function passTurn() {
   }
 
   if (mode.value === 'smart' && activeTone.value !== HUMAN_TONE) {
-    uni.showToast({
+    toast.show({
       title: '当前轮到智能陪练',
       icon: 'none'
     })
@@ -970,7 +1007,13 @@ function getCandidateCells(source: BoardCellTone[][]) {
   })
 }
 
-function evaluateCandidate(row: number, col: number, tone: Tone, source: BoardCellTone[][], blockedLoopKey: string | null) {
+function evaluateCandidate(
+  row: number,
+  col: number,
+  tone: Tone,
+  source: BoardCellTone[][],
+  blockedLoopKey: string | null
+) {
   const attempt = attemptPlace(source, row, col, tone, blockedLoopKey)
   if (!attempt.valid || !attempt.board) {
     return null
@@ -1047,7 +1090,11 @@ function evaluateCandidate(row: number, col: number, tone: Tone, source: BoardCe
   }
 }
 
-function collectEvaluatedCandidates(source: BoardCellTone[][], tone: Tone, blockedLoopKey: string | null) {
+function collectEvaluatedCandidates(
+  source: BoardCellTone[][],
+  tone: Tone,
+  blockedLoopKey: string | null
+) {
   return getCandidateCells(source)
     .map((cell) => evaluateCandidate(cell.row, cell.col, tone, source, blockedLoopKey))
     .filter((item): item is NonNullable<typeof item> => Boolean(item))
@@ -1082,19 +1129,23 @@ function pickAutoCandidate() {
   const sorted = [...candidates].sort((left, right) => right.score - left.score)
 
   if (smartLevel.value === 1) {
-    return pickWeightedCandidate(sorted.slice(0, 12).map((item) => ({
-      row: item.row,
-      col: item.col,
-      score: item.score
-    })))
+    return pickWeightedCandidate(
+      sorted.slice(0, 12).map((item) => ({
+        row: item.row,
+        col: item.col,
+        score: item.score
+      }))
+    )
   }
 
   if (smartLevel.value === 2) {
-    return pickWeightedCandidate(sorted.slice(0, 8).map((item) => ({
-      row: item.row,
-      col: item.col,
-      score: item.score
-    })))
+    return pickWeightedCandidate(
+      sorted.slice(0, 8).map((item) => ({
+        row: item.row,
+        col: item.col,
+        score: item.score
+      }))
+    )
   }
 
   if (smartLevel.value === 5) {
@@ -1103,10 +1154,13 @@ function pickAutoCandidate() {
     let bestScore = Number.NEGATIVE_INFINITY
 
     shortlist.forEach((candidate) => {
-      const responses = collectEvaluatedCandidates(candidate.nextBoard, HUMAN_TONE, candidate.nextLoopBlockKey)
-      const responseScore = responses.length > 0
-        ? Math.max(...responses.map((item) => item.score))
-        : 0
+      const responses = collectEvaluatedCandidates(
+        candidate.nextBoard,
+        HUMAN_TONE,
+        candidate.nextLoopBlockKey
+      )
+      const responseScore =
+        responses.length > 0 ? Math.max(...responses.map((item) => item.score)) : 0
       const currentScore = candidate.score - responseScore * 0.72
 
       if (currentScore > bestScore) {
@@ -1156,41 +1210,46 @@ function scheduleAutoTurn() {
   clearAutoTimer()
   autoThinking.value = true
 
-  autoTimer = setTimeout(() => {
-    autoTimer = null
+  autoTimer = setTimeout(
+    () => {
+      autoTimer = null
 
-    if (mode.value !== 'smart' || roundFinished.value || activeTone.value !== AUTO_TONE) {
-      autoThinking.value = false
-      return
-    }
-
-    const candidate = pickAutoCandidate()
-    autoThinking.value = false
-
-    if (!candidate || shouldAutoPass(candidate.score)) {
-      history.value.push({
-        snapshot: createSnapshot(),
-        actor: AUTO_TONE,
-        type: 'pass'
-      })
-
-      highlightedKeys.value = []
-      consecutivePasses.value += 1
-      loopBlockKey.value = null
-      activeTone.value = HUMAN_TONE
-
-      if (consecutivePasses.value >= 2) {
-        finalizeRound()
+      if (mode.value !== 'smart' || roundFinished.value || activeTone.value !== AUTO_TONE) {
+        autoThinking.value = false
+        return
       }
-      return
-    }
 
-    applyPlace(candidate.row, candidate.col, AUTO_TONE)
-  }, 220 + smartLevel.value * 50)
+      const candidate = pickAutoCandidate()
+      autoThinking.value = false
+
+      if (!candidate || shouldAutoPass(candidate.score)) {
+        history.value.push({
+          snapshot: createSnapshot(),
+          actor: AUTO_TONE,
+          type: 'pass'
+        })
+
+        highlightedKeys.value = []
+        consecutivePasses.value += 1
+        loopBlockKey.value = null
+        activeTone.value = HUMAN_TONE
+
+        if (consecutivePasses.value >= 2) {
+          finalizeRound()
+        }
+        return
+      }
+
+      applyPlace(candidate.row, candidate.col, AUTO_TONE)
+    },
+    220 + smartLevel.value * 50
+  )
 }
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
   background: linear-gradient(180deg, #efe3c6 0%, #f8f5ed 100%);
@@ -1236,7 +1295,7 @@ function scheduleAutoTurn() {
 .summary-card,
 .status-card,
 .notes-card {
-  background: rgba(255, 255, 255, 0.96);
+  background: $app-surface;
   border-radius: 24rpx;
   padding: 28rpx;
   box-shadow: 0 12rpx 28rpx rgba(81, 59, 30, 0.08);
@@ -1278,7 +1337,7 @@ function scheduleAutoTurn() {
 
   &.active {
     background: linear-gradient(135deg, #b7823a 0%, #8e5b1f 100%);
-    color: #fffaf2;
+    color: $app-surface;
     border-color: #8e5b1f;
   }
 }
@@ -1399,13 +1458,13 @@ function scheduleAutoTurn() {
 
 .action-btn {
   &.primary {
-    background: linear-gradient(135deg, #b67731 0%, #8f5720 100%);
-    color: #fffaf2;
+    background: linear-gradient(135deg, $app-secondary-color 0%, $app-secondary-color 100%);
+    color: $app-surface;
   }
 
   &.secondary {
     background: #fff9f0;
-    color: #7a5830;
+    color: $app-text-secondary;
     border: 2rpx solid #d6bc93;
   }
 
@@ -1537,7 +1596,9 @@ function scheduleAutoTurn() {
   height: 24rpx;
   margin-left: -12rpx;
   margin-top: -12rpx;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 
   &.highlighted {
     transform: scale(1.1);
@@ -1582,7 +1643,7 @@ function scheduleAutoTurn() {
 
 .overlay-item {
   background: #f9f1e3;
-  border-radius: 16rpx;
+  border-radius: 20rpx;
   padding: 16rpx;
 }
 
@@ -1615,14 +1676,14 @@ function scheduleAutoTurn() {
 
 .overlay-btn {
   &.ghost {
-    background: #fff;
+    background: $app-surface;
     color: #78572e;
     border: 2rpx solid #d8c19c;
   }
 
   &.solid {
-    background: linear-gradient(135deg, #b67731 0%, #8f5720 100%);
-    color: #fffaf2;
+    background: linear-gradient(135deg, $app-secondary-color 0%, $app-secondary-color 100%);
+    color: $app-surface;
   }
 }
 

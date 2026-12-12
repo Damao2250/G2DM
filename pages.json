@@ -1,9 +1,10 @@
 {
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "G2DM",
+    "navigationBarTitleText": "DM工具箱",
     "navigationBarBackgroundColor": "#F8F8F8",
-    "backgroundColor": "#F8F8F8"
+    "backgroundColor": "#F8F8F8",
+    "navigationStyle": "custom"
   },
   "easycom": {
     "autoscan": true,
@@ -11,134 +12,14 @@
       "^wd-(.*)": "wot-design-uni/components/wd-$1/wd-$1.vue"
     }
   },
-  "tabBar": {},
-  "pages": [
-    {
-      "path": "pages/index/index",
-      "style": {
-        "navigationBarTitleText": "G2DM"
-      }
-    },
-    {
-      "path": "pages/components/base64Conver/base64Conver",
-      "style": {
-        "navigationBarTitleText": "编码/转换",
-        "enablePullDownRefresh": false
-      }
-    },
-    {
-      "path": "pages/components/birthdayCalculator/birthdayCalculator",
-      "style": {
-        "navigationBarTitleText": "生日/星座计算",
-        "enablePullDownRefresh": false
-      }
-    },
-    {
-      "path": "pages/components/convertCurrency/convertCurrency",
-      "style": {
-        "navigationBarTitleText": "金额转大写",
-        "enablePullDownRefresh": false
-      }
-    },
-    {
-      "path": "pages/components/countdown/countdown",
-      "style": {
-        "navigationBarTitleText": "倒数日",
-        "enablePullDownRefresh": false
-      }
-    },
-    {
-      "path": "pages/components/deviceInfo/deviceInfo",
-      "style": {
-        "navigationBarTitleText": "设备信息",
-        "enablePullDownRefresh": false
-      }
-    },
-    {
-      "path": "pages/components/discountCalculator/discountCalculator",
-      "style": {
-        "navigationBarTitleText": "折扣/优惠计算器",
-        "enablePullDownRefresh": false
-      }
-    },
-    {
-      "path": "pages/components/matchCalculator/matchCalculator",
-      "style": {
-        "navigationBarTitleText": "配对缘分计算",
-        "enablePullDownRefresh": false
-      }
-    },
-    {
-      "path": "pages/components/networkInfo/networkInfo",
-      "style": {
-        "navigationBarTitleText": "网络信息",
-        "enablePullDownRefresh": false
-      }
-    },
-    {
-      "path": "pages/components/numberMerge/numberMerge",
-      "style": {
-        "navigationBarTitleText": "数值矩阵",
-        "enablePullDownRefresh": false
-      }
-    },
-    {
-      "path": "pages/components/qrcodeShare/qrcodeShare",
-      "style": {
-        "navigationBarTitleText": "二维码分享",
-        "enablePullDownRefresh": false
-      }
-    },
-    {
-      "path": "pages/components/randomDecider/randomDecider",
-      "style": {
-        "navigationBarTitleText": "随机决策助手",
-        "enablePullDownRefresh": false
-      }
-    },
-    {
-      "path": "pages/components/randomNumber/randomNumber",
-      "style": {
-        "navigationBarTitleText": "随机数工具",
-        "enablePullDownRefresh": false
-      }
-    },
-    {
-      "path": "pages/components/relativeCalculator/relativeCalculator",
-      "style": {
-        "navigationBarTitleText": "亲戚计算器",
-        "enablePullDownRefresh": false
-      }
-    },
-    {
-      "path": "pages/components/systemSettings/systemSettings",
-      "style": {
-        "navigationBarTitleText": "系统设置",
-        "enablePullDownRefresh": false
-      }
-    },
-    {
-      "path": "pages/components/timeNow/timeNow",
-      "style": {
-        "navigationBarTitleText": "当前时间",
-        "enablePullDownRefresh": false
-      }
-    },
-    {
-      "path": "pages/components/toolsManager/toolsManager",
-      "style": {
-        "navigationBarTitleText": "工具管理",
-        "enablePullDownRefresh": false
-      }
-    },
-    {
-      "path": "pages/components/unitConvert/unitConvert",
-      "style": {
-        "navigationBarTitleText": "单位转换",
-        "enablePullDownRefresh": false
-      }
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "all",
+      "packages": [
+        "pkg-more"
+      ]
     }
-  ],
+  },
   "subPackages": [
     {
       "root": "pkg-health",
@@ -163,9 +44,6 @@
           "path": "moreTools/moreTools"
         },
         {
-          "path": "toolBlindBox/toolBlindBox"
-        },
-        {
           "path": "resultCardFactory/resultCardFactory"
         },
         {
@@ -188,9 +66,134 @@
         },
         {
           "path": "emergencyShow/emergencyShow"
+        },
+        {
+          "path": "designSystem/designSystem"
         }
       ]
     }
   ],
-  "uniIdRouter": {}
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "DM工具箱",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/components/base64Conver/base64Conver",
+      "style": {
+        "navigationBarTitleText": "编码/转换"
+      }
+    },
+    {
+      "path": "pages/components/birthdayCalculator/birthdayCalculator",
+      "style": {
+        "navigationBarTitleText": "生日/星座计算"
+      }
+    },
+    {
+      "path": "pages/components/convertCurrency/convertCurrency",
+      "style": {
+        "navigationBarTitleText": "金额转大写"
+      }
+    },
+    {
+      "path": "pages/components/countdown/countdown",
+      "style": {
+        "navigationBarTitleText": "倒数日"
+      }
+    },
+    {
+      "path": "pages/components/deviceInfo/deviceInfo",
+      "style": {
+        "navigationBarTitleText": "设备信息"
+      }
+    },
+    {
+      "path": "pages/components/discountCalculator/discountCalculator",
+      "style": {
+        "navigationBarTitleText": "折扣/优惠计算器"
+      }
+    },
+    {
+      "path": "pages/components/matchCalculator/matchCalculator",
+      "style": {
+        "navigationBarTitleText": "配对缘分计算"
+      }
+    },
+    {
+      "path": "pages/components/networkInfo/networkInfo",
+      "style": {
+        "navigationBarTitleText": "网络信息"
+      }
+    },
+    {
+      "path": "pages/components/numberMerge/numberMerge",
+      "style": {
+        "navigationBarTitleText": "数值矩阵"
+      }
+    },
+    {
+      "path": "pages/components/qrcodeShare/qrcodeShare",
+      "style": {
+        "navigationBarTitleText": "二维码分享"
+      }
+    },
+    {
+      "path": "pages/components/randomDecider/randomDecider",
+      "style": {
+        "navigationBarTitleText": "随机决策助手"
+      }
+    },
+    {
+      "path": "pages/components/randomNumber/randomNumber",
+      "style": {
+        "navigationBarTitleText": "随机数工具"
+      }
+    },
+    {
+      "path": "pages/components/relativeCalculator/relativeCalculator",
+      "style": {
+        "navigationBarTitleText": "亲戚计算器"
+      }
+    },
+    {
+      "path": "pages/components/systemSettings/systemSettings",
+      "style": {
+        "navigationBarTitleText": "系统设置"
+      }
+    },
+    {
+      "path": "pages/components/timeNow/timeNow",
+      "style": {
+        "navigationBarTitleText": "当前时间"
+      }
+    },
+    {
+      "path": "pages/components/toolsManager/toolsManager",
+      "style": {
+        "navigationBarTitleText": "工具管理"
+      }
+    },
+    {
+      "path": "pages/components/unitConvert/unitConvert",
+      "style": {
+        "navigationBarTitleText": "单位转换"
+      }
+    },
+    {
+      "path": "pages/components/dataManager/dataManager",
+      "style": {
+        "navigationBarTitleText": "数据管理"
+      }
+    },
+    {
+      "path": "pages/components/settingsSync/settingsSync",
+      "style": {
+        "navigationBarTitleText": "设置同步"
+      }
+    }
+  ]
 }

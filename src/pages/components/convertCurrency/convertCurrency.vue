@@ -1,15 +1,21 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <!-- 页面头部 -->
     <PageHeader title="💰 金额转大写" subtitle="数字金额秒变大写" />
 
     <!-- 页面内容 -->
     <view class="page-content">
       <!-- 主转换区域 -->
-      <view class="main-card">
+      <AppCard padding="lg" class="main-card">
         <view class="section-title">💰 金额输入</view>
         <view class="input-wrapper">
-          <input class="amount-input" v-model="currencyValue" type="digit" placeholder="输入金额" @input="validateInput" />
+          <AppInput
+            v-model="currencyValue"
+            type="digit"
+            placeholder="输入金额"
+            text-align="center"
+            @input="validateInput"
+          />
           <view v-if="errorMessage" class="error-tip">{{ errorMessage }}</view>
         </view>
 
@@ -27,8 +33,16 @@
         </view>
 
         <!-- 转换按钮 -->
-        <view class="convert-btn" @tap="convertData(currencyValue)"> 🔄 立即转换 </view>
-      </view>
+        <AppButton
+          variant="primary"
+          size="lg"
+          block
+          icon="refresh"
+          @click="convertData(currencyValue)"
+        >
+          立即转换
+        </AppButton>
+      </AppCard>
 
       <!-- 结果显示卡片 -->
       <view class="result-card" v-if="convertValue">
@@ -37,19 +51,50 @@
           <text class="result-text">{{ convertValue }}</text>
         </view>
         <view class="result-actions">
-          <view class="action-btn copy-btn" @tap="clipboardData"> 📋 复制 </view>
-          <view class="action-btn reverse-btn" @tap="convertFromChinese"> ↩️ 反向转换 </view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="secondary" size="md" block icon="file" @click="clipboardData">
+              复制
+            </AppButton>
+          </view>
+          <view class="action-btn-wrapper">
+            <AppButton
+              variant="secondary"
+              size="md"
+              block
+              icon="rollback"
+              @click="convertFromChinese"
+            >
+              反向转换
+            </AppButton>
+          </view>
         </view>
       </view>
 
       <!-- 批量转换卡片 -->
       <view class="batch-card">
         <view class="section-title">📊 批量转换</view>
-        <textarea class="batch-textarea" v-model="batchInput" placeholder="每行输入一个金额，如：\n123.45\n1000\n50000" />
+        <textarea
+          class="batch-textarea"
+          v-model="batchInput"
+          placeholder="每行输入一个金额，如：\n123.45\n1000\n50000"
+        />
         <view class="batch-actions">
-          <view class="batch-btn" @tap="batchConvert">🔄 批量转换</view>
-          <view class="batch-btn copy-all-btn" :class="{ disabled: !batchResults.length }" @tap="copyBatchResults">
-            📋 复制全部
+          <view class="action-btn-wrapper">
+            <AppButton variant="primary" size="md" block icon="refresh" @click="batchConvert">
+              批量转换
+            </AppButton>
+          </view>
+          <view class="action-btn-wrapper">
+            <AppButton
+              variant="secondary"
+              size="md"
+              block
+              icon="file"
+              :disabled="!batchResults.length"
+              @click="copyBatchResults"
+            >
+              复制全部
+            </AppButton>
           </view>
         </view>
 
@@ -70,7 +115,12 @@
           <view class="clear-btn" @tap="clearHistory">清空</view>
         </view>
         <view class="history-list">
-          <view v-for="(item, index) in history" :key="index" class="history-item" @tap="useHistory(item)">
+          <view
+            v-for="(item, index) in history"
+            :key="index"
+            class="history-item"
+            @tap="useHistory(item)"
+          >
             <view class="history-main">
               <text class="history-number">{{ item.numeric }}</text>
               <text class="history-arrow">→</text>
@@ -81,6 +131,7 @@
         </view>
       </view>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
@@ -96,9 +147,19 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import { dialog, toast } from '@/utils/feedback'
 import { ref, onMounted } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import AppInput from '@/components/ui/AppInput.vue'
 import dayjs from '@/utils/dayjs'
+import { readJSON, writeJSON, STORAGE_KEYS } from '@/utils/storage'
+import { copyText } from '@/utils/clipboard'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 const currencyValue = ref('')
 const convertValue = ref('')
@@ -107,7 +168,13 @@ const isNumericCopyable = ref(false)
 const errorMessage = ref('')
 const batchInput = ref('')
 const batchResults = ref<Array<{ input: string; output: string }>>([])
-const history = ref<Array<{ numeric: string; chinese: string; timestamp: number }>>([])
+interface HistoryItem {
+  numeric: string
+  chinese: string
+  timestamp: number
+}
+
+const history = ref<HistoryItem[]>([])
 
 // 初始化：加载历史记录
 onMounted(() => {
@@ -188,7 +255,7 @@ const addToHistory = (numeric: string, chinese: string) => {
 }
 
 // 使用历史记录
-const useHistory = (item: any) => {
+const useHistory = (item: HistoryItem) => {
   currencyValue.value = item.numeric
   convertValue.value = item.chinese
   isCopy.value = true
@@ -198,20 +265,20 @@ const useHistory = (item: any) => {
 
 // 清空历史记录
 const clearHistory = () => {
-  uni.showModal({
-    title: '确认清空',
-    content: '确定要清空所有历史记录吗？',
-    success(res) {
-      if (res.confirm) {
-        history.value = []
-        saveHistory()
-        uni.showToast({
-          title: '已清空',
-          duration: 1000
-        })
+  void dialog
+    .confirm({
+      title: '确认清空',
+      content: '确定要清空所有历史记录吗？'
+    })
+    .then((confirmed) => {
+      if (!confirmed) {
+        return
       }
-    }
-  })
+
+      history.value = []
+      saveHistory()
+      toast.success('已清空', { duration: 1000 })
+    })
 }
 
 // 最大历史记录数
@@ -219,27 +286,17 @@ const MAX_HISTORY_COUNT = 100
 
 // 保存历史记录到本地存储
 const saveHistory = () => {
-  try {
-    // 限制历史记录数量，保留最新的 50 条
-    if (history.value.length > MAX_HISTORY_COUNT) {
-      history.value = history.value.slice(0, MAX_HISTORY_COUNT)
-    }
-    uni.setStorageSync('convertHistory', JSON.stringify(history.value))
-  } catch (e) {
-    console.error('保存历史记录失败:', e)
+  // 限制历史记录数量，保留最新的 100 条
+  if (history.value.length > MAX_HISTORY_COUNT) {
+    history.value = history.value.slice(0, MAX_HISTORY_COUNT)
   }
+
+  writeJSON(STORAGE_KEYS.convertHistory, history.value)
 }
 
 // 从本地存储加载历史记录
 const loadHistory = () => {
-  try {
-    const saved = uni.getStorageSync('convertHistory')
-    if (saved) {
-      history.value = JSON.parse(saved)
-    }
-  } catch (e) {
-    console.log('加载历史记录失败:', e)
-  }
+  history.value = readJSON<HistoryItem[]>(STORAGE_KEYS.convertHistory, [])
 }
 
 // 格式化时间显示
@@ -261,7 +318,7 @@ const formatTime = (timestamp: number): string => {
 // 批量转换
 const batchConvert = () => {
   if (batchInput.value.trim() === '') {
-    uni.showToast({
+    toast.show({
       title: '请输入金额',
       duration: 1000
     })
@@ -271,10 +328,10 @@ const batchConvert = () => {
   const lines = batchInput.value
     .trim()
     .split('\n')
-    .filter(line => line.trim())
+    .filter((line) => line.trim())
   batchResults.value = []
 
-  lines.forEach(line => {
+  lines.forEach((line) => {
     const trimmed = line.trim()
     if (trimmed) {
       const result = convertCurrency(trimmed)
@@ -286,12 +343,12 @@ const batchConvert = () => {
   })
 
   if (batchResults.value.length === 0) {
-    uni.showToast({
+    toast.show({
       title: '没有有效的金额',
       duration: 1000
     })
   } else {
-    uni.showToast({
+    toast.show({
       title: `成功转换${batchResults.value.length}项`,
       duration: 1000
     })
@@ -300,12 +357,12 @@ const batchConvert = () => {
 
 // 复制批量结果
 const copyBatchResults = () => {
-  const text = batchResults.value.map(item => `${item.input} → ${item.output}`).join('\n')
+  const text = batchResults.value.map((item) => `${item.input} → ${item.output}`).join('\n')
 
   uni.setClipboardData({
     data: text,
     success: function () {
-      uni.showToast({
+      toast.show({
         title: '已复制批量结果',
         duration: 1000
       })
@@ -315,8 +372,8 @@ const copyBatchResults = () => {
 
 const clipboardData = () => {
   if (currencyValue.value === '') {
-    uni.showToast({
-      type: 'error',
+    toast.show({
+      icon: 'error',
       title: '输入框不能为空',
       duration: 1000
     })
@@ -325,20 +382,13 @@ const clipboardData = () => {
   if (!isCopy.value) {
     return
   }
-  uni.setClipboardData({
-    data: convertValue.value,
-    success: function () {
-      uni.showToast({
-        title: '复制成功',
-        duration: 1000
-      })
-    }
-  })
+
+  void copyText(convertValue.value, '复制成功')
 }
 
 const convertFromChinese = () => {
   if (convertValue.value === '') {
-    uni.showToast({
+    toast.show({
       icon: 'error',
       title: '输入框不能为空',
       duration: 1000
@@ -347,7 +397,7 @@ const convertFromChinese = () => {
   }
   const result = chineseToNumeric(convertValue.value)
   if (result === '') {
-    uni.showToast({
+    toast.show({
       icon: 'none',
       title: '转换失败，请输入正确的大写金额',
       duration: 1000
@@ -570,7 +620,7 @@ const chineseToNumeric = (chineseStr: string): string => {
 
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
   padding: 0 0 40rpx 0;
 }
 
@@ -580,17 +630,13 @@ const chineseToNumeric = (chineseStr: string): string => {
 
 /* 主转换卡片 */
 .main-card {
-  background: white;
-  border-radius: 20rpx;
-  padding: 40rpx;
   margin-bottom: 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
 }
 
 .section-title {
   font-size: 32rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
   margin-bottom: 30rpx;
 }
 
@@ -598,33 +644,12 @@ const chineseToNumeric = (chineseStr: string): string => {
   margin-bottom: 30rpx;
 }
 
-.amount-input {
-  width: 100%;
-  height: 100rpx;
-  background: #f5f5f5;
-  border-radius: 16rpx;
-  padding: 0 30rpx;
-  font-size: 40rpx;
-  font-weight: bold;
-  color: #333;
-  text-align: center;
-  border: 3rpx solid transparent;
-  transition: all 0.3s;
-  box-sizing: border-box;
-  display: block;
-
-  &:focus {
-    background: white;
-    border-color: #667eea;
-  }
-}
-
 .error-tip {
   margin-top: 16rpx;
   padding: 16rpx 24rpx;
-  background: rgba(255, 76, 76, 0.1);
-  border-radius: 12rpx;
-  color: #ff4c4c;
+  background: $app-danger-soft;
+  border-radius: $app-radius-md;
+  color: $app-danger-color;
   font-size: 24rpx;
 }
 
@@ -635,7 +660,7 @@ const chineseToNumeric = (chineseStr: string): string => {
 
 .quick-title {
   font-size: 28rpx;
-  color: #666;
+  color: $app-text-secondary;
   margin-bottom: 20rpx;
 }
 
@@ -649,60 +674,41 @@ const chineseToNumeric = (chineseStr: string): string => {
   flex: 1;
   min-width: 140rpx;
   padding: 20rpx;
-  background: #f5f5f5;
-  border-radius: 12rpx;
+  background: $app-surface-muted;
+  border-radius: $app-radius-md;
   text-align: center;
   font-size: 28rpx;
-  font-weight: bold;
-  color: #666;
+  font-weight: 600;
+  color: $app-text-secondary;
   transition: all 0.3s;
 
   &:active {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, $app-primary-color 0%, $app-primary-dark 100%);
     color: white;
     transform: scale(0.95);
   }
 }
 
-.convert-btn {
-  width: 100%;
-  height: 100rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 16rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 32rpx;
-  font-weight: bold;
-  color: white;
-  box-shadow: 0 8rpx 24rpx rgba(102, 126, 234, 0.3);
-  transition: all 0.3s;
-
-  &:active {
-    transform: scale(0.98);
-  }
-}
-
 /* 结果卡片 */
 .result-card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 40rpx;
   margin-bottom: 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow: $app-shadow-soft;
 }
 
 .result-display {
   padding: 40rpx;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 30%);
-  border-radius: 16rpx;
+  background: $app-surface-muted;
+  border-radius: $app-radius-md;
   margin-bottom: 30rpx;
 }
 
 .result-text {
   font-size: 36rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
   line-height: 1.6;
   word-break: break-all;
 }
@@ -712,54 +718,33 @@ const chineseToNumeric = (chineseStr: string): string => {
   gap: 20rpx;
 }
 
-.action-btn {
+.action-btn-wrapper {
   flex: 1;
-  height: 80rpx;
-  border-radius: 12rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28rpx;
-  font-weight: bold;
-  transition: all 0.3s;
-
-  &.copy-btn {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    box-shadow: 0 4rpx 12rpx rgba(102, 126, 234, 0.3);
-  }
-
-  &.reverse-btn {
-    background: white;
-    color: #667eea;
-    border: 2rpx solid #667eea;
-  }
-
-  &:active {
-    transform: scale(0.95);
-  }
+  min-width: 0;
 }
 
 /* 批量转换卡片 */
 .batch-card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 40rpx;
   margin-bottom: 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2rpx 8rpx rgba(0, 0, 0, 0.04),
+    0 12rpx 32rpx rgba(0, 0, 0, 0.06);
 }
 
 .batch-textarea {
   width: 100%;
   min-height: 200rpx;
   padding: 24rpx;
-  background: #f5f5f5;
-  border-radius: 12rpx;
+  background: $app-surface-muted;
+  border-radius: $app-radius-md;
   font-size: 28rpx;
-  color: #333;
+  color: $app-text-primary;
   line-height: 1.6;
   margin-bottom: 30rpx;
-  border: none;
+  border: 2rpx solid transparent;
   box-sizing: border-box;
   display: block;
 }
@@ -770,45 +755,15 @@ const chineseToNumeric = (chineseStr: string): string => {
   margin-bottom: 30rpx;
 }
 
-.batch-btn {
-  flex: 1;
-  height: 80rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border-radius: 12rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28rpx;
-  font-weight: bold;
-  box-shadow: 0 4rpx 12rpx rgba(102, 126, 234, 0.3);
-  transition: all 0.3s;
-
-  &.copy-all-btn {
-    background: white;
-    color: #667eea;
-    border: 2rpx solid #667eea;
-    box-shadow: none;
-  }
-
-  &.disabled {
-    opacity: 0.5;
-  }
-
-  &:active:not(.disabled) {
-    transform: scale(0.95);
-  }
-}
-
 .batch-results {
-  border-top: 2rpx dashed #eee;
+  border-top: 2rpx dashed $app-border;
   padding-top: 30rpx;
 }
 
 .batch-result-item {
   padding: 24rpx;
-  background: #f5f5f5;
-  border-radius: 12rpx;
+  background: $app-surface-muted;
+  border-radius: $app-radius-md;
   margin-bottom: 16rpx;
   display: flex;
   align-items: center;
@@ -821,19 +776,19 @@ const chineseToNumeric = (chineseStr: string): string => {
 
 .batch-input-text {
   font-size: 28rpx;
-  color: #666;
+  color: $app-text-secondary;
   flex-shrink: 0;
 }
 
 .batch-arrow {
-  color: #667eea;
+  color: $app-primary-color;
   font-size: 28rpx;
   flex-shrink: 0;
 }
 
 .batch-output-text {
   font-size: 28rpx;
-  color: #333;
+  color: $app-text-primary;
   font-weight: 500;
   flex: 1;
   word-break: break-all;
@@ -841,11 +796,11 @@ const chineseToNumeric = (chineseStr: string): string => {
 
 /* 历史记录卡片 */
 .history-card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 40rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
-  border-top: 3px solid #667eea;
+  box-shadow: $app-shadow-soft;
+  border-top: 3px solid $app-primary-color;
 }
 
 .history-header {
@@ -863,9 +818,9 @@ const chineseToNumeric = (chineseStr: string): string => {
   padding: 12rpx 28rpx;
   background: #ff4c4c;
   color: white;
-  border-radius: 20rpx;
+  border-radius: 28rpx;
   font-size: 24rpx;
-  font-weight: bold;
+  font-weight: 600;
   transition: all 0.3s;
 
   &:active {
@@ -884,9 +839,9 @@ const chineseToNumeric = (chineseStr: string): string => {
   gap: 16rpx;
   padding: 12rpx 16rpx;
   margin-bottom: 8rpx;
-  background: #f5f5f5;
+  background: $app-bg-primary;
   border-radius: 8rpx;
-  border-left: 4rpx solid #667eea;
+  border-left: 4rpx solid $app-primary-color;
   cursor: pointer;
   transition: all 0.2s ease;
 
@@ -910,7 +865,7 @@ const chineseToNumeric = (chineseStr: string): string => {
 
 .history-number {
   font-size: 24rpx;
-  color: #667eea;
+  color: $app-primary-color;
   font-weight: 600;
   font-family: 'Courier New', monospace;
   word-break: break-all;
@@ -922,7 +877,7 @@ const chineseToNumeric = (chineseStr: string): string => {
 
 .history-chinese {
   font-size: 24rpx;
-  color: #666;
+  color: $app-text-secondary;
   font-weight: 500;
   word-break: break-all;
   line-height: 1.3;
@@ -930,7 +885,7 @@ const chineseToNumeric = (chineseStr: string): string => {
 
 .history-time {
   font-size: 20rpx;
-  color: #999;
+  color: $app-text-tertiary;
   flex-shrink: 0;
 }
 

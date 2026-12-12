@@ -1,5 +1,5 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <!-- 页面头部 -->
     <PageHeader title="🧭 灵感罗盘" subtitle="陀螺仪·水平仪·方向指南" />
 
@@ -15,7 +15,12 @@
             <view class="compass-outer-circle"></view>
             <!-- 刻度 -->
             <view class="compass-marks">
-              <view class="compass-mark" v-for="i in 36" :key="i" :style="{ transform: `rotate(${(i - 1) * 10}deg)` }"></view>
+              <view
+                class="compass-mark"
+                v-for="i in 36"
+                :key="i"
+                :style="{ transform: `rotate(${(i - 1) * 10}deg)` }"
+              ></view>
             </view>
             <!-- 方向标签 -->
             <view class="compass-labels">
@@ -71,7 +76,13 @@
         </view>
         <view class="level-status" :class="[isLevel ? 'ok' : 'warning']">
           <text class="status-icon">{{ isLevel ? '✓' : '!' }}</text>
-          <text class="status-text">{{ isLevel ? '已水平' : '请调整设备水平' }} X:{{ Math.round(accelerometer.y * 10) / 10 }}° Y:{{ Math.round(accelerometer.x * 10) / 10 }}° Z:{{ Math.round(accelerometer.z * 10) / 10 }}°</text>
+          <text class="status-text"
+            >{{ isLevel ? '已水平' : '请调整设备水平' }} X:{{
+              Math.round(accelerometer.y * 10) / 10
+            }}° Y:{{ Math.round(accelerometer.x * 10) / 10 }}° Z:{{
+              Math.round(accelerometer.z * 10) / 10
+            }}°</text
+          >
         </view>
       </view>
 
@@ -110,14 +121,14 @@
         </view>
       </view>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
 <route lang="json5">
 {
   style: {
-    navigationBarTitleText: '灵感罗盘',
-    enablePullDownRefresh: false
+    navigationBarTitleText: '灵感罗盘'
   }
 }
 </route>
@@ -134,52 +145,32 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import { toast } from '@/utils/feedback'
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import {
+  createSensorApi,
+  getDirectionName,
+  getTiltFromAxes,
+  normalizeAngle,
+  registerAccelerometerListener,
+  registerCompassListener,
+  startAccelerometerSensor,
+  startCompassSensor,
+  stopAccelerometerSensor,
+  stopCompassSensor
+} from '@/utils/motionSensor'
+import { useTheme } from '@/utils/theme'
 
-interface SensorAxes {
-  x: number
-  y: number
-  z: number
-}
-
-interface RawSensorAxes {
-  x?: number | string | null
-  y?: number | string | null
-  z?: number | string | null
-}
-
-interface DeviceMotionPayload {
-  acceleration?: RawSensorAxes | null
-}
-
-interface CompassPayload {
-  direction?: number | string | null
-}
-
-interface UniSensorApi {
-  onCompassChange?: (callback: (payload: CompassPayload) => void) => void
-  offCompassChange?: () => void
-  onCompass?: (callback: (payload: CompassPayload) => void) => void
-  offCompass?: () => void
-  onAccelerometerChange?: (callback: (payload: RawSensorAxes) => void) => void
-  offAccelerometerChange?: () => void
-  onAccelerometer?: (callback: (payload: RawSensorAxes) => void) => void
-  offAccelerometer?: () => void
-  onDeviceMotionChange?: (callback: (payload: DeviceMotionPayload) => void) => void
-  offDeviceMotionChange?: () => void
-  stopCompass?: () => void
-  stopAccelerometer?: () => void
-}
+const { themeClass } = useTheme()
 
 const LEVEL_THRESHOLD = 5
 const LEVEL_OFFSET_LIMIT = 180
 const LEVEL_OFFSET_MULTIPLIER = 2
 const SENSOR_START_DELAY = 300
-const FULL_CIRCLE = 360
-const DEBUG_SENSOR_LOGS = false
 
-const uniSensorApi = uni as typeof uni & UniSensorApi
+const sensorApi = createSensorApi()
 
 const compassAngle = ref(0)
 const accelerometer = reactive({
@@ -195,270 +186,93 @@ const sensorStatus = ref('等待传感器')
 const currentDirection = ref('北')
 
 let sensorStartupTimer: ReturnType<typeof setTimeout> | null = null
-let sensorDebugTimer: ReturnType<typeof setInterval> | null = null
-
-const debugLog = (...args: unknown[]) => {
-  if (DEBUG_SENSOR_LOGS) {
-    console.log('[compass]', ...args)
-  }
-}
-
-const toFiniteNumber = (value: unknown) => {
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    return value
-  }
-
-  if (typeof value === 'string' && value.trim()) {
-    const parsed = Number.parseFloat(value)
-
-    if (Number.isFinite(parsed)) {
-      return parsed
-    }
-  }
-
-  return null
-}
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 const roundToOne = (value: number) => Math.round(value * 10) / 10
-const normalizeAngle = (angle: number) => (angle % FULL_CIRCLE + FULL_CIRCLE) % FULL_CIRCLE
-
-const getDirectionName = (angle: number): string => {
-  const safeAngle = normalizeAngle(angle)
-  const directions = [
-    { name: '北', min: 337.5, max: FULL_CIRCLE },
-    { name: '北', min: 0, max: 22.5 },
-    { name: '东北', min: 22.5, max: 67.5 },
-    { name: '东', min: 67.5, max: 112.5 },
-    { name: '东南', min: 112.5, max: 157.5 },
-    { name: '南', min: 157.5, max: 202.5 },
-    { name: '西南', min: 202.5, max: 247.5 },
-    { name: '西', min: 247.5, max: 292.5 },
-    { name: '西北', min: 292.5, max: 337.5 }
-  ]
-
-  for (const dir of directions) {
-    if (safeAngle >= dir.min && safeAngle <= dir.max) {
-      return dir.name
-    }
-  }
-
-  return '北'
-}
-
-const updateDirection = (angle: number) => {
-  currentDirection.value = getDirectionName(angle)
-}
 
 const applyCompassDirection = (angle: number) => {
   const safeAngle = normalizeAngle(angle)
   compassAngle.value = safeAngle
   magnetic.value = safeAngle
-  updateDirection(safeAngle)
+  currentDirection.value = getDirectionName(safeAngle)
 }
 
-const resolveSensorAxes = (payload: RawSensorAxes | DeviceMotionPayload | null | undefined): SensorAxes | null => {
-  if (!payload || typeof payload !== 'object') {
-    return null
-  }
-
-  const source =
-    'acceleration' in payload && payload.acceleration
-      ? payload.acceleration
-      : (payload as RawSensorAxes)
-  const x = toFiniteNumber(source.x)
-  const y = toFiniteNumber(source.y)
-  const z = toFiniteNumber(source.z)
-
-  if (x === null || y === null || z === null) {
-    return null
-  }
-
-  return { x, y, z }
-}
-
-const handleCompassChange = (payload: CompassPayload) => {
-  const direction = toFiniteNumber(payload.direction)
-
-  if (direction === null) {
-    return
-  }
-
-  applyCompassDirection(direction)
-}
-
-const handleAccelerometerData = (payload: RawSensorAxes | DeviceMotionPayload) => {
-  const axes = resolveSensorAxes(payload)
-
-  if (!axes) {
-    return
-  }
-
-  const { x, y, z } = axes
-  const roll = Math.atan2(y, Math.sqrt(x * x + z * z)) * (180 / Math.PI)
-  const pitch = Math.atan2(-x, Math.sqrt(y * y + z * z)) * (180 / Math.PI)
-  const yaw = Math.atan2(z, Math.sqrt(x * x + y * y)) * (180 / Math.PI)
+const handleAccelerometerData = (axes: { x: number; y: number; z: number }) => {
+  const { pitch, roll, yaw } = getTiltFromAxes(axes)
 
   accelerometer.x = roundToOne(pitch)
   accelerometer.y = roundToOne(roll)
   accelerometer.z = roundToOne(yaw)
 
   isLevel.value = Math.abs(pitch) < LEVEL_THRESHOLD && Math.abs(roll) < LEVEL_THRESHOLD
-  levelOffsetX.value = clamp(roll * LEVEL_OFFSET_MULTIPLIER, -LEVEL_OFFSET_LIMIT, LEVEL_OFFSET_LIMIT)
-  levelOffsetY.value = clamp(pitch * LEVEL_OFFSET_MULTIPLIER, -LEVEL_OFFSET_LIMIT, LEVEL_OFFSET_LIMIT)
-
-  debugLog('accelerometer', { x, y, z, pitch, roll, yaw })
+  levelOffsetX.value = clamp(
+    roll * LEVEL_OFFSET_MULTIPLIER,
+    -LEVEL_OFFSET_LIMIT,
+    LEVEL_OFFSET_LIMIT
+  )
+  levelOffsetY.value = clamp(
+    pitch * LEVEL_OFFSET_MULTIPLIER,
+    -LEVEL_OFFSET_LIMIT,
+    LEVEL_OFFSET_LIMIT
+  )
 }
 
-const registerCompassListener = () => {
-  if (typeof uniSensorApi.onCompassChange === 'function') {
-    uniSensorApi.onCompassChange(handleCompassChange)
-    return true
+const startSensors = async () => {
+  if (registerCompassListener(sensorApi, applyCompassDirection)) {
+    const compassStarted = await startCompassSensor(sensorApi)
+    sensorStatus.value = compassStarted ? '罗盘已就绪' : '罗盘不可用'
+
+    if (compassStarted) {
+      toast.show({
+        title: '罗盘已就绪',
+        icon: 'success',
+        duration: 1000
+      })
+    } else {
+      toast.show({
+        title: '设备不支持罗盘',
+        icon: 'none'
+      })
+    }
+  } else {
+    sensorStatus.value = '罗盘不可用'
+    toast.show({
+      title: '设备不支持罗盘',
+      icon: 'none'
+    })
   }
 
-  if (typeof uniSensorApi.onCompass === 'function') {
-    uniSensorApi.onCompass(handleCompassChange)
-    return true
-  }
+  if (registerAccelerometerListener(sensorApi, handleAccelerometerData)) {
+    const accelerometerStarted = await startAccelerometerSensor(sensorApi)
 
-  return false
-}
-
-const registerAccelerometerListener = () => {
-  if (typeof uniSensorApi.onAccelerometerChange === 'function') {
-    uniSensorApi.onAccelerometerChange(handleAccelerometerData)
-    return true
-  }
-
-  if (typeof uniSensorApi.onAccelerometer === 'function') {
-    uniSensorApi.onAccelerometer(handleAccelerometerData)
-    return true
-  }
-
-  if (typeof uniSensorApi.onDeviceMotionChange === 'function') {
-    uniSensorApi.onDeviceMotionChange(handleAccelerometerData)
-    return true
-  }
-
-  return false
-}
-
-const startAccelerometerWithRetry = () => {
-  if (!registerAccelerometerListener()) {
-    uni.showToast({
+    if (!accelerometerStarted) {
+      toast.show({
+        title: '设备不支持加速度计',
+        icon: 'none'
+      })
+    }
+  } else {
+    toast.show({
       title: '设备不支持加速度计',
       icon: 'none'
     })
-    return
   }
-
-  uni.startAccelerometer({
-    interval: 'normal',
-    success: () => {
-      debugLog('accelerometer started')
-    },
-    fail: () => {
-      uni.startAccelerometer({
-        success: () => {
-          debugLog('accelerometer started without interval')
-        },
-        fail: () => {
-          uni.showToast({
-            title: '设备不支持加速度计',
-            icon: 'none'
-          })
-        }
-      })
-    }
-  })
 }
 
-const clearSensorTimers = () => {
+onMounted(() => {
+  sensorStartupTimer = setTimeout(() => {
+    void startSensors()
+  }, SENSOR_START_DELAY)
+})
+
+onBeforeUnmount(() => {
   if (sensorStartupTimer) {
     clearTimeout(sensorStartupTimer)
     sensorStartupTimer = null
   }
 
-  if (sensorDebugTimer) {
-    clearInterval(sensorDebugTimer)
-    sensorDebugTimer = null
-  }
-}
-
-const stopCompassListener = () => {
-  if (typeof uniSensorApi.offCompassChange === 'function') {
-    uniSensorApi.offCompassChange()
-  } else if (typeof uniSensorApi.offCompass === 'function') {
-    uniSensorApi.offCompass()
-  }
-}
-
-const stopAccelerometerListener = () => {
-  if (typeof uniSensorApi.offAccelerometerChange === 'function') {
-    uniSensorApi.offAccelerometerChange()
-  } else if (typeof uniSensorApi.offAccelerometer === 'function') {
-    uniSensorApi.offAccelerometer()
-  } else if (typeof uniSensorApi.offDeviceMotionChange === 'function') {
-    uniSensorApi.offDeviceMotionChange()
-  }
-}
-
-const startSensors = () => {
-  if (!registerCompassListener()) {
-    sensorStatus.value = '罗盘不可用'
-    uni.showToast({
-      title: '设备不支持罗盘',
-      icon: 'none'
-    })
-  } else {
-    uni.startCompass({
-      success: () => {
-        sensorStatus.value = '罗盘已就绪'
-        uni.showToast({
-          title: '罗盘已就绪',
-          icon: 'success',
-          duration: 1000
-        })
-      },
-      fail: () => {
-        sensorStatus.value = '罗盘不可用'
-        stopCompassListener()
-        uni.showToast({
-          title: '设备不支持罗盘',
-          icon: 'none'
-        })
-      }
-    })
-  }
-
-  startAccelerometerWithRetry()
-
-  if (DEBUG_SENSOR_LOGS) {
-    sensorDebugTimer = setInterval(() => {
-      debugLog('status', {
-        compass: compassAngle.value,
-        accelerometer: { ...accelerometer }
-      })
-    }, 3000)
-  }
-}
-
-onMounted(() => {
-  sensorStartupTimer = setTimeout(startSensors, SENSOR_START_DELAY)
-})
-
-onBeforeUnmount(() => {
-  clearSensorTimers()
-  stopCompassListener()
-  stopAccelerometerListener()
-
-  if (typeof uniSensorApi.stopCompass === 'function') {
-    uniSensorApi.stopCompass()
-  }
-
-  if (typeof uniSensorApi.stopAccelerometer === 'function') {
-    uniSensorApi.stopAccelerometer()
-  }
+  stopCompassSensor(sensorApi)
+  stopAccelerometerSensor(sensorApi)
 })
 </script>
 
@@ -467,7 +281,7 @@ onBeforeUnmount(() => {
 
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
   padding: 0 0 40rpx 0;
 }
 
@@ -477,11 +291,13 @@ onBeforeUnmount(() => {
 
 /* ===== 罗盘卡片 ===== */
 .compass-card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 40rpx;
   margin-bottom: 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2rpx 8rpx rgba(0, 0, 0, 0.04),
+    0 12rpx 32rpx rgba(0, 0, 0, 0.06);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -502,7 +318,7 @@ onBeforeUnmount(() => {
   position: relative;
   width: 100%;
   height: 100%;
-  background: white;
+  background: $app-surface;
   border-radius: 50%;
 }
 
@@ -512,7 +328,7 @@ onBeforeUnmount(() => {
   left: 0;
   width: 100%;
   height: 100%;
-  border: 2rpx solid #e0e0e0;
+  border: 1rpx solid rgba(60, 60, 67, 0.12);
   border-radius: 50%;
   box-sizing: border-box;
 }
@@ -555,14 +371,14 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   font-size: 20rpx;
-  font-weight: bold;
+  font-weight: 600;
   border-radius: 50%;
 
   &.north {
     top: 12rpx;
     left: 50%;
     transform: translateX(-50%);
-    color: #FF6B6B;
+    color: #ff6b6b;
     background: rgba(255, 107, 107, 0.1);
   }
 
@@ -570,28 +386,22 @@ onBeforeUnmount(() => {
     right: 12rpx;
     top: 50%;
     transform: translateY(-50%);
-    color: #333;
+    color: $app-text-primary;
   }
 
   &.south {
     bottom: 12rpx;
     left: 50%;
     transform: translateX(-50%);
-    color: #333;
+    color: $app-text-primary;
   }
 
   &.west {
     left: 12rpx;
     top: 50%;
     transform: translateY(-50%);
-    color: #333;
+    color: $app-text-primary;
   }
-}
-
-.compass-canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
 }
 
 .center-crosshair {
@@ -630,10 +440,10 @@ onBeforeUnmount(() => {
   left: 50%;
   width: 8rpx;
   height: 8rpx;
-  background: #667eea;
+  background: $app-primary-color;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  box-shadow: 0 0 8rpx rgba(102, 126, 234, 0.5);
+  box-shadow: 0 0 8rpx rgba(47, 93, 80, 0.5);
 }
 
 .compass-pointer {
@@ -655,7 +465,7 @@ onBeforeUnmount(() => {
 
 .angle-value {
   font-size: 56rpx;
-  font-weight: bold;
+  font-weight: 600;
   color: $app-primary-color;
   line-height: 1.2;
 }
@@ -675,31 +485,40 @@ onBeforeUnmount(() => {
 
 /* ===== 水平仪卡片 ===== */
 .level-card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 40rpx;
   margin-bottom: 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2rpx 8rpx rgba(0, 0, 0, 0.04),
+    0 12rpx 32rpx rgba(0, 0, 0, 0.06);
 }
 
 .card-title {
   font-size: 32rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
   margin-bottom: 30rpx;
 }
 
 .level-indicator {
   position: relative;
   width: 100%;
+  height: 0;
+  padding-bottom: 100%;
   aspect-ratio: 1 / 1;
-  background: linear-gradient(90deg, #f0f0f0 0%, #ffffff 50%, #f0f0f0 100%),
-              linear-gradient(180deg, #f0f0f0 0%, #ffffff 50%, #f0f0f0 100%);
-  background-size: 100% 50%, 50% 100%;
-  background-position: 0 0, 0 0;
+  background:
+    linear-gradient(90deg, $app-surface-muted 0%, #ffffff 50%, $app-surface-muted 100%),
+    linear-gradient(180deg, $app-surface-muted 0%, #ffffff 50%, $app-surface-muted 100%);
+  background-size:
+    100% 50%,
+    50% 100%;
+  background-position:
+    0 0,
+    0 0;
   background-repeat: no-repeat;
-  border-radius: 12rpx;
-  border: 2rpx solid #e0e0e0;
+  border-radius: 20rpx;
+  border: 1rpx solid rgba(60, 60, 67, 0.12);
   margin-bottom: 20rpx;
   overflow: hidden;
 }
@@ -737,7 +556,7 @@ onBeforeUnmount(() => {
 
 .scale-mark {
   font-size: 12rpx;
-  color: #555;
+  color: $app-text-secondary;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -748,18 +567,18 @@ onBeforeUnmount(() => {
   height: 60rpx;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background: #ffb800;
+  background: $app-warning-color;
   box-shadow: 0 2rpx 8rpx rgba(255, 184, 0, 0.3);
   transition: all 0.05s ease;
   will-change: left, top;
 
   &.level-ok {
-    background: #5dbc4c;
+    background: $app-success-color;
     box-shadow: 0 2rpx 8rpx rgba(93, 188, 76, 0.3);
   }
 
   &.level-warning {
-    background: #ffb800;
+    background: $app-warning-color;
     box-shadow: 0 2rpx 8rpx rgba(255, 184, 0, 0.3);
   }
 }
@@ -789,29 +608,31 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 8rpx;
   font-size: 26rpx;
-  color: #ffb800;
+  color: $app-warning-color;
 
   &.ok {
-    color: #5dbc4c;
+    color: $app-success-color;
   }
 
   &.warning {
-    color: #ffb800;
+    color: $app-warning-color;
   }
 
   .status-icon {
     font-size: 32rpx;
-    font-weight: bold;
+    font-weight: 600;
   }
 }
 
 /* ===== 数据卡片 ===== */
 .data-card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 40rpx;
   margin-bottom: 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2rpx 8rpx rgba(0, 0, 0, 0.04),
+    0 12rpx 32rpx rgba(0, 0, 0, 0.06);
 }
 
 .data-grid {
@@ -821,10 +642,10 @@ onBeforeUnmount(() => {
 }
 
 .data-item {
-  background: #f8f9ff;
-  border-radius: 12rpx;
+  background: $app-bg-primary;
+  border-radius: 20rpx;
   padding: 24rpx;
-  border: 1px solid #e0e5ff;
+  border: 1px solid rgba(0, 122, 255, 0.12);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -838,23 +659,23 @@ onBeforeUnmount(() => {
 
 .data-value {
   font-size: 32rpx;
-  font-weight: bold;
+  font-weight: 600;
   color: $app-primary-color;
 }
 
 /* ===== 功能说明 ===== */
 .tips-section {
-  background: white;
-  border-radius: 16rpx;
+  background: $app-surface;
+  border-radius: 20rpx;
   padding: 24rpx;
   border-left: 4rpx solid $app-primary-color;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
 }
 
 .tips-title {
   font-size: 28rpx;
   font-weight: 600;
-  color: #333;
+  color: $app-text-primary;
   margin-bottom: 16rpx;
 }
 
@@ -867,6 +688,6 @@ onBeforeUnmount(() => {
 .tip-item {
   font-size: 24rpx;
   line-height: 1.6;
-  color: #666;
+  color: $app-text-secondary;
 }
 </style>

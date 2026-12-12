@@ -1,11 +1,14 @@
 <template>
-  <view class="container">
-    <PageHeader title="🔮 今日命运面板" subtitle="把生日、时间、随机数和方向拼成一本正经的今日运势" />
+  <view class="container" :class="themeClass">
+    <PageHeader
+      title="🔮 今日命运面板"
+      subtitle="把生日、时间、随机数和方向拼成一本正经的今日运势"
+    />
 
     <view class="page-content">
-      <view class="card">
+      <AppCard padding="lg">
         <view class="card-title">基础信息</view>
-        <input class="text-input" v-model="userName" placeholder="你的名字，默认匿名工具人" />
+        <AppInput v-model="userName" class="field-spacing" placeholder="你的名字，默认匿名工具人" />
         <picker mode="date" :value="birthday" @change="handleBirthdayChange">
           <view class="picker-field">{{ birthday || '选择生日会让面板更像真的' }}</view>
         </picker>
@@ -16,11 +19,15 @@
           </view>
           <view class="sensor-item">
             <text class="sensor-label">罗盘状态</text>
-            <text class="sensor-value">{{ sensorReady ? '已就绪' : '未检测到，使用随机方向兜底' }}</text>
+            <text class="sensor-value">{{
+              sensorReady ? '已就绪' : '未检测到，使用随机方向兜底'
+            }}</text>
           </view>
         </view>
-        <button class="primary-btn" @click="generatePanel">刷新今日命运</button>
-      </view>
+        <AppButton variant="primary" size="lg" block icon="refresh" @click="generatePanel">
+          刷新今日命运
+        </AppButton>
+      </AppCard>
 
       <view v-if="report" class="fortune-card">
         <text class="fortune-name">{{ report.name }}</text>
@@ -64,19 +71,25 @@
         </view>
 
         <view class="action-row">
-          <view class="minor-btn" @click="copyReport">复制面板文案</view>
-          <view class="minor-btn primary" @click="generatePanel">再测一次</view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="secondary" size="sm" block @click="copyReport"
+              >复制面板文案</AppButton
+            >
+          </view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="primary" size="sm" block @click="generatePanel">再测一次</AppButton>
+          </view>
         </view>
       </view>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
 <route lang="json5">
 {
   style: {
-    navigationBarTitleText: '今日命运面板',
-    enablePullDownRefresh: false
+    navigationBarTitleText: '今日命运面板'
   }
 }
 </route>
@@ -93,11 +106,25 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import { toast } from '@/utils/feedback'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import AppInput from '@/components/ui/AppInput.vue'
 import dayjs from '@/utils/dayjs'
-import { createSensorApi, getDirectionName, registerCompassListener, startCompassSensor, stopCompassSensor } from '../utils/motionSensor'
+import {
+  createSensorApi,
+  getDirectionName,
+  registerCompassListener,
+  startCompassSensor,
+  stopCompassSensor
+} from '@/utils/motionSensor'
 import { recordPersonaSignal } from '@/utils/toolUsage'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 interface FortuneScore {
   label: string
@@ -175,9 +202,15 @@ const getConstellation = (birthdayText: string) => {
 }
 
 const seedValue = (offset: number) => {
-  const nameSeed = Array.from(userName.value || '匿名工具人').reduce((total, char) => total + char.charCodeAt(0), 0)
+  const nameSeed = Array.from(userName.value || '匿名工具人').reduce(
+    (total, char) => total + char.charCodeAt(0),
+    0
+  )
   const birthdaySeed = birthday.value
-    ? birthday.value.replace(/-/g, '').split('').reduce((total, char) => total + Number.parseInt(char, 10), 0)
+    ? birthday.value
+        .replace(/-/g, '')
+        .split('')
+        .reduce((total, char) => total + Number.parseInt(char, 10), 0)
     : 17
   const baseSeed = Number(dayjs().format('YYYYMMDD'))
   const mixed = Math.sin(baseSeed + birthdaySeed * 13 + nameSeed * 7 + offset * 17) * 10000
@@ -187,7 +220,9 @@ const seedValue = (offset: number) => {
 
 const generatePanel = () => {
   const luckyNumber = Math.floor(seedValue(1) * 89) + 11
-  const direction = sensorReady.value ? directionText.value : fallbackDirections[Math.floor(seedValue(2) * fallbackDirections.length)]
+  const direction = sensorReady.value
+    ? directionText.value
+    : fallbackDirections[Math.floor(seedValue(2) * fallbackDirections.length)]
   const constellation = getConstellation(birthday.value)
   const luckyHour = Math.floor(seedValue(3) * 8) + 9
   const luckyMinute = Math.floor(seedValue(4) * 6) * 10
@@ -250,7 +285,7 @@ const copyReport = async () => {
       data: reportText
     })
   } catch (error) {
-    uni.showToast({
+    toast.show({
       title: '复制失败',
       icon: 'none'
     })
@@ -258,9 +293,11 @@ const copyReport = async () => {
 }
 
 onMounted(async () => {
-  if (registerCompassListener(sensorApi, angle => {
-    directionText.value = `${getDirectionName(angle)} · ${Math.round(angle)}°`
-  })) {
+  if (
+    registerCompassListener(sensorApi, (angle) => {
+      directionText.value = `${getDirectionName(angle)} · ${Math.round(angle)}°`
+    })
+  ) {
     sensorReady.value = await startCompassSensor(sensorApi)
   }
 
@@ -273,9 +310,11 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
 }
 
 .page-content {
@@ -285,40 +324,41 @@ onBeforeUnmount(() => {
   gap: 24rpx;
 }
 
-.card,
 .fortune-card {
-  background: #fff;
-  border-radius: 24rpx;
+  border-radius: $app-radius-lg;
   padding: 28rpx;
-  box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.06);
+  box-shadow: $app-shadow-soft;
 }
 
 .card-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: $app-text-primary;
   margin-bottom: 20rpx;
 }
 
-.text-input,
 .picker-field {
   width: 100%;
   box-sizing: border-box;
-  min-height: 96rpx;
-  height: 96rpx;
-  border-radius: 18rpx;
-  border: 2rpx solid #e5e7eb;
-  background: #f9fafb;
+  min-height: 88rpx;
+  height: 88rpx;
+  border-radius: $app-radius-md;
+  border: 2rpx solid transparent;
+  background: $app-surface-muted;
   padding: 0 24rpx;
   font-size: 28rpx;
-  line-height: 96rpx;
-  color: #111827;
+  line-height: 88rpx;
+  color: $app-text-primary;
+  margin-bottom: 18rpx;
+}
+
+.field-spacing {
   margin-bottom: 18rpx;
 }
 
 .sensor-card {
-  background: #f8fafc;
-  border-radius: 20rpx;
+  background: $app-surface-muted;
+  border-radius: $app-radius-md;
   padding: 22rpx;
   margin-bottom: 20rpx;
   display: flex;
@@ -334,27 +374,17 @@ onBeforeUnmount(() => {
 
 .sensor-label {
   font-size: 25rpx;
-  color: #64748b;
+  color: $app-text-tertiary;
 }
 
 .sensor-value {
   font-size: 25rpx;
-  color: #0f172a;
+  color: $app-text-primary;
   text-align: right;
 }
 
-.primary-btn {
-  width: 100%;
-  border: none;
-  border-radius: 18rpx;
-  background: linear-gradient(135deg, #7c3aed 0%, #db2777 100%);
-  color: #fff;
-  font-size: 30rpx;
-  padding: 24rpx 0;
-}
-
 .fortune-card {
-  background: linear-gradient(135deg, #7c3aed 0%, #ec4899 100%);
+  background: linear-gradient(135deg, $app-primary-dark 0%, $app-secondary-color 100%);
   color: #fff;
 }
 
@@ -387,7 +417,7 @@ onBeforeUnmount(() => {
 
 .fortune-box {
   background: rgba(255, 255, 255, 0.14);
-  border-radius: 20rpx;
+  border-radius: 28rpx;
   padding: 20rpx;
 }
 
@@ -438,7 +468,7 @@ onBeforeUnmount(() => {
 .score-fill {
   height: 100%;
   border-radius: inherit;
-  background: #fff;
+  background: $app-surface;
 }
 
 .note-box {
@@ -467,17 +497,8 @@ onBeforeUnmount(() => {
   margin-top: 24rpx;
 }
 
-.minor-btn {
+.action-btn-wrapper {
   flex: 1;
-  text-align: center;
-  padding: 18rpx 0;
-  border-radius: 18rpx;
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-  font-size: 26rpx;
-}
-
-.minor-btn.primary {
-  background: rgba(255, 255, 255, 0.24);
+  min-width: 0;
 }
 </style>

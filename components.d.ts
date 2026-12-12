@@ -7,13 +7,24 @@ export {}
 
 declare module 'vue' {
   export interface GlobalComponents {
+    AppButton: typeof import('./src/components/ui/AppButton.vue')['default']
+    AppCard: typeof import('./src/components/ui/AppCard.vue')['default']
+    AppDialog: typeof import('./src/components/ui/AppDialog.vue')['default']
+    AppInput: typeof import('./src/components/ui/AppInput.vue')['default']
+    AppTextarea: typeof import('./src/components/ui/AppTextarea.vue')['default']
+    AppToast: typeof import('./src/components/ui/AppToast.vue')['default']
+    CoinFlipPanel: typeof import('./src/components/randomNumber/CoinFlipPanel.vue')['default']
     ConversionCard: typeof import('./src/components/base64Conver/ConversionCard.vue')['default']
+    DiceFace: typeof import('./src/components/randomNumber/DiceFace.vue')['default']
+    DiceRollPanel: typeof import('./src/components/randomNumber/DiceRollPanel.vue')['default']
+    FeedbackHost: typeof import('./src/components/ui/FeedbackHost.vue')['default']
     FenceCalculator: typeof import('./src/components/fenceCalculator/fenceCalculator.vue')['default']
+    InstallPrompt: typeof import('./src/components/InstallPrompt.vue')['default']
     MatrixEvolver: typeof import('./src/components/matrixEvolver/matrixEvolver.vue')['default']
+    Onboarding: typeof import('./src/components/Onboarding.vue')['default']
     PageHeader: typeof import('./src/components/PageHeader.vue')['default']
+    RandomNumberPanel: typeof import('./src/components/randomNumber/RandomNumberPanel.vue')['default']
     TerrainAnalyzer: typeof import('./src/components/terrainAnalyzer/terrainAnalyzer.vue')['default']
     ToolGrid: typeof import('./src/components/ToolGrid.vue')['default']
-    WdButton: typeof import('wot-design-uni/components/wd-button/wd-button.vue')['default']
-    WdInput: typeof import('wot-design-uni/components/wd-input/wd-input.vue')['default']
   }
 }

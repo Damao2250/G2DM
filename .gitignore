@@ -7,3 +7,10 @@ unpackage
 .vite_cache
 .env.local
 .env.*.local
+
+# local dev logs
+.h5-dev.log
+
+
+# test coverage
+coverage/

@@ -1,20 +1,25 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <!-- 口算题界面 -->
     <view v-if="currentMode === 'quiz'" class="quiz-container">
       <PageHeader title="📝 口算练习" subtitle="提升计算能力，锻炼思维敏捷性" />
 
       <view class="quiz-wrapper">
         <!-- 运算符选择 -->
-        <view class="operator-selector">
+        <AppCard padding="lg" class="operator-selector">
           <view class="selector-label">选择运算类型</view>
           <view class="operator-buttons">
-            <button v-for="op in ['加', '减', '乘', '除', '随机']" :key="op" class="op-btn"
-              :class="{ active: selectedOperators.has(op) }" @tap="toggleOperator(op)">
+            <button
+              v-for="op in ['加', '减', '乘', '除', '随机']"
+              :key="op"
+              class="op-btn"
+              :class="{ active: selectedOperators.has(op) }"
+              @tap="toggleOperator(op)"
+            >
               {{ op }}法
             </button>
           </view>
-        </view>
+        </AppCard>
 
         <!-- 题目显示 -->
         <view class="quiz-question">
@@ -23,8 +28,16 @@
             <text class="operator">{{ getOperatorSymbol() }}</text>
             <text class="num2">{{ quizNum2 }}</text>
             <text class="equal">=</text>
-            <input v-model="quizResult" type="number" class="answer-input" :disabled="quizSubmitted" placeholder="请输入答案"
-              @confirm="submitQuiz" />
+            <view class="answer-input-wrapper">
+              <AppInput
+                v-model="quizResult"
+                type="number"
+                placeholder="请输入答案"
+                text-align="center"
+                :disabled="quizSubmitted"
+                @confirm="submitQuiz"
+              />
+            </view>
           </view>
 
           <!-- 答题结果显示 -->
@@ -48,8 +61,12 @@
         <!-- 提交/下一题按钮 -->
         <view class="quiz-submit">
           <view class="submit-buttons">
-            <button v-if="!quizSubmitted" class="next-btn" @tap="submitQuiz">提交答案</button>
-            <button class="next-btn" @tap="nextQuiz">下一题</button>
+            <view v-if="!quizSubmitted" class="submit-btn-wrapper">
+              <AppButton variant="primary" size="lg" block @click="submitQuiz">提交答案</AppButton>
+            </view>
+            <view class="submit-btn-wrapper">
+              <AppButton variant="secondary" size="lg" block @click="nextQuiz">下一题</AppButton>
+            </view>
           </view>
         </view>
 
@@ -57,12 +74,17 @@
         <view class="quiz-tips">
           <text>💡 坚持练习，持续提升计算速度</text>
           <view class="calculator-actions">
-            <button class="hidden-calculator-btn" @tap="submitMatrixEvolver">矩阵演化器</button>
-            <button class="hidden-calculator-btn secondary" @tap="submitFenceCalculator">围栏计算器</button>
-            <button class="hidden-calculator-btn tertiary" @tap="submitTerrainAnalyzer">地势演算器</button>
+            <AppButton variant="primary" size="md" pill @click="submitMatrixEvolver"
+              >矩阵演化器</AppButton
+            >
+            <AppButton variant="secondary" size="md" pill @click="submitFenceCalculator"
+              >围栏计算器</AppButton
+            >
+            <AppButton variant="success" size="md" pill @click="submitTerrainAnalyzer"
+              >地势演算器</AppButton
+            >
           </view>
         </view>
-
       </view>
     </view>
 
@@ -77,6 +99,7 @@
     <view v-else class="terrain-container">
       <TerrainAnalyzer @back="backToQuiz" />
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
@@ -92,11 +115,19 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import { dialog, toast } from '@/utils/feedback'
 import { ref, onMounted } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import AppInput from '@/components/ui/AppInput.vue'
 import FenceCalculator from '@/components/fenceCalculator/fenceCalculator.vue'
 import MatrixEvolver from '@/components/matrixEvolver/matrixEvolver.vue'
 import TerrainAnalyzer from '@/components/terrainAnalyzer/terrainAnalyzer.vue'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 // 口算题相关状态
 const currentMode = ref<'quiz' | 'evolver' | 'fence' | 'terrain'>('quiz')
@@ -235,7 +266,7 @@ const submitQuiz = () => {
   const userAnswer = parseInt(quizResult.value)
 
   if (isNaN(userAnswer)) {
-    uni.showToast({
+    toast.show({
       title: '请输入正确的数字',
       icon: 'none',
       duration: 2000
@@ -252,52 +283,49 @@ const submitQuiz = () => {
 /**
  * 矩阵演化器
  */
-const submitMatrixEvolver = () => {
-  uni.showModal({
+const submitMatrixEvolver = async () => {
+  const confirmed = await dialog.confirm({
     title: '矩阵演化器',
     content: '确认进入矩阵演化器吗？',
     confirmText: '进入',
-    cancelText: '取消',
-    success: (res) => {
-      if (res.confirm) {
-        currentMode.value = 'evolver'
-      }
-    }
+    cancelText: '取消'
   })
+
+  if (confirmed) {
+    currentMode.value = 'evolver'
+  }
 }
 
 /**
  * 围栏计算器
  */
-const submitFenceCalculator = () => {
-  uni.showModal({
+const submitFenceCalculator = async () => {
+  const confirmed = await dialog.confirm({
     title: '围栏计算器',
     content: '确认进入围栏计算器吗？',
     confirmText: '进入',
-    cancelText: '取消',
-    success: (res) => {
-      if (res.confirm) {
-        currentMode.value = 'fence'
-      }
-    }
+    cancelText: '取消'
   })
+
+  if (confirmed) {
+    currentMode.value = 'fence'
+  }
 }
 
 /**
  * 地势演算器
  */
-const submitTerrainAnalyzer = () => {
-  uni.showModal({
+const submitTerrainAnalyzer = async () => {
+  const confirmed = await dialog.confirm({
     title: '地势演算器',
     content: '确认进入地势演算器吗？',
     confirmText: '进入',
-    cancelText: '取消',
-    success: (res) => {
-      if (res.confirm) {
-        currentMode.value = 'terrain'
-      }
-    }
+    cancelText: '取消'
   })
+
+  if (confirmed) {
+    currentMode.value = 'terrain'
+  }
 }
 
 /**
@@ -316,9 +344,11 @@ const nextQuiz = () => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: #f8f9fa;
+  background: $app-bg-primary;
   padding-bottom: 40rpx;
 }
 
@@ -347,7 +377,7 @@ const nextQuiz = () => {
 /* 口算题界面样式 */
 .quiz-container {
   min-height: 100vh;
-  background: #f8f9fa;
+  background: $app-bg-primary;
   padding: 0;
 }
 
@@ -357,17 +387,13 @@ const nextQuiz = () => {
 }
 
 .operator-selector {
-  background: white;
-  border-radius: 16rpx;
-  padding: 30rpx;
   margin-bottom: 40rpx;
-  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.1);
 }
 
 .selector-label {
   font-size: 28rpx;
   font-weight: 600;
-  color: #212529;
+  color: $app-text-primary;
   margin-bottom: 20rpx;
 }
 
@@ -381,28 +407,28 @@ const nextQuiz = () => {
 .op-btn {
   flex: 0 0 calc(20% - 11rpx);
   height: 72rpx;
-  background: #f8f9fa;
-  color: #495057;
-  border: 2px solid #dee2e6;
-  border-radius: 12rpx;
+  background: $app-surface-muted;
+  color: $app-text-secondary;
+  border: 2rpx solid $app-border;
+  border-radius: $app-radius-md;
   font-size: 26rpx;
   font-weight: 600;
   transition: all 0.2s ease;
 
   &.active {
-    background: #667eea;
+    background: $app-primary-color;
     color: white;
-    border-color: #667eea;
+    border-color: $app-primary-color;
     transform: scale(1.05);
   }
 }
 
 .quiz-question {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 30rpx;
   margin-bottom: 40rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.15);
+  box-shadow: $app-shadow-soft;
   animation: slideUp 0.5s ease-out 0.2s both;
 }
 
@@ -414,39 +440,38 @@ const nextQuiz = () => {
   gap: 20rpx;
   font-size: 80rpx;
   font-weight: 700;
-  color: #212529;
+  color: $app-text-primary;
 }
 
 .num1,
 .num2 {
   min-width: 120rpx;
   text-align: center;
-  color: #667eea;
+  color: $app-primary-color;
 }
 
 .operator {
   min-width: 80rpx;
   text-align: center;
-  color: #764ba2;
+  color: $app-primary-dark;
 }
 
 .equal {
-  color: #495057;
+  color: $app-text-secondary;
 }
 
-.answer-input {
+.answer-input-wrapper {
   width: 340rpx;
-  height: 100rpx;
-  border: 3px solid #667eea;
-  border-radius: 12rpx;
-  text-align: center;
-  font-size: 64rpx;
-  font-weight: 700;
-  color: #667eea;
-  background: #f8f9fa;
 
-  &:disabled {
-    opacity: 0.6;
+  :deep(.app-input) {
+    height: 100rpx;
+    border: 3rpx solid $app-primary-color;
+  }
+
+  :deep(.app-input__control) {
+    font-size: 56rpx;
+    font-weight: 700;
+    color: $app-primary-color;
   }
 }
 
@@ -457,20 +482,20 @@ const nextQuiz = () => {
 
 .result-info {
   padding: 30rpx;
-  border-radius: 16rpx;
+  border-radius: 20rpx;
   display: flex;
   flex-direction: row;
   gap: 30rpx;
   align-items: center;
 
   &.correct {
-    background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
-    border: 2px solid #28a745;
+    background: $app-success-soft;
+    border: 2rpx solid $app-success-color;
   }
 
   &.wrong {
-    background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
-    border: 2px solid #dc3545;
+    background: $app-danger-soft;
+    border: 2rpx solid $app-danger-color;
   }
 }
 
@@ -480,11 +505,11 @@ const nextQuiz = () => {
   flex-shrink: 0;
 
   .correct & {
-    color: #28a745;
+    color: $app-success-color;
   }
 
   .wrong & {
-    color: #dc3545;
+    color: $app-danger-color;
   }
 }
 
@@ -506,18 +531,18 @@ const nextQuiz = () => {
 
 .user-answer-label,
 .correct-answer-label {
-  color: #495057;
+  color: $app-text-secondary;
   font-weight: 500;
 }
 
 .user-answer-value {
-  color: #212529;
+  color: $app-text-primary;
   font-weight: 700;
   font-size: 40rpx;
 }
 
 .correct-answer-value {
-  color: #28a745;
+  color: $app-success-color;
   font-weight: 700;
   font-size: 40rpx;
 }
@@ -532,33 +557,15 @@ const nextQuiz = () => {
   gap: 20rpx;
 }
 
-.next-btn {
+.submit-btn-wrapper {
   flex: 1;
-  height: 96rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  border-radius: 16rpx;
-  font-size: 32rpx;
-  font-weight: 700;
-  box-shadow: 0 6rpx 20rpx rgba(102, 126, 234, 0.4);
-  transition: all 0.3s ease;
-
-  &.primary {
-    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-    box-shadow: 0 6rpx 20rpx rgba(40, 167, 69, 0.4);
-  }
-
-  &:active {
-    transform: translateY(2rpx);
-    box-shadow: 0 4rpx 12rpx rgba(108, 117, 125, 0.3);
-  }
+  min-width: 0;
 }
 
 .quiz-tips {
   text-align: center;
   font-size: 24rpx;
-  color: #6c757d;
+  color: $app-text-secondary;
   animation: fadeIn 0.5s ease-in 0.6s both;
 }
 
@@ -568,34 +575,6 @@ const nextQuiz = () => {
   justify-content: center;
   flex-wrap: wrap;
   margin-top: 50rpx;
-}
-
-.hidden-calculator-btn {
-  min-width: 240rpx;
-  height: 82rpx;
-  margin: 0;
-  padding: 0 28rpx;
-  border-radius: 999rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  font-size: 28rpx;
-  font-weight: 600;
-  box-shadow: 0 8rpx 20rpx rgba(102, 126, 234, 0.24);
-
-  &::after {
-    border: none;
-  }
-
-  &.secondary {
-    background: linear-gradient(135deg, #d4914a 0%, #b86b2d 100%);
-    box-shadow: 0 8rpx 20rpx rgba(184, 107, 45, 0.24);
-  }
-
-  &.tertiary {
-    background: linear-gradient(135deg, #4e9b72 0%, #2f6f55 100%);
-    box-shadow: 0 8rpx 20rpx rgba(47, 111, 85, 0.24);
-  }
 }
 
 .evolver-container,

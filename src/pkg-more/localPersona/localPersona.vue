@@ -1,6 +1,9 @@
 <template>
-  <view class="container">
-    <PageHeader title="🧠 本地人格画像" subtitle="根据使用时段、常用工具和决策偏好生成你的工具人画像" />
+  <view class="container" :class="themeClass">
+    <PageHeader
+      title="🧠 本地人格画像"
+      subtitle="根据使用时段、常用工具和决策偏好生成你的工具人画像"
+    />
 
     <view class="page-content">
       <view class="hero-card">
@@ -45,17 +48,19 @@
 
       <view class="card" v-if="usageCount === 0">
         <view class="card-title">数据还不够</view>
-        <view class="empty-text">先去试试“工具盲盒”“反向决策器”“时间胶囊”这些工具，再回来会更像一份认真胡说的人格报告。</view>
+        <view class="empty-text"
+          >先去试试“反向决策器”“时间胶囊”“结果卡片工厂”这些工具，再回来会更像一份认真胡说的人格报告。</view
+        >
       </view>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
 <route lang="json5">
 {
   style: {
-    navigationBarTitleText: '本地人格画像',
-    enablePullDownRefresh: false
+    navigationBarTitleText: '本地人格画像'
   }
 }
 </route>
@@ -72,9 +77,13 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
 import { onMounted, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { getPersonaSignals, getTimeBucket, getToolUsageHistory } from '@/utils/toolUsage'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 interface TopTool {
   title: string
@@ -138,7 +147,7 @@ const analyzePersona = () => {
 
       const title = record.title
       if (/(时间|倒数|系统设置|工具管理|时间胶囊|拖延启动器)/.test(title)) scores.planner += 2
-      if (/(罗盘|方向|盲盒|残局|地势|围栏|更多工具)/.test(title)) scores.explorer += 2
+      if (/(罗盘|方向|残局|地势|围栏|更多工具)/.test(title)) scores.explorer += 2
       if (/(二维码|结果卡片|演出|分享)/.test(title)) scores.showman += 2
       if (/(折扣|单位|BMI|设备|网络|编码|金额)/.test(title)) scores.analyst += 2
       if (/(命运|生日|配对|随机|决策)/.test(title)) scores.vibe += 2
@@ -152,7 +161,9 @@ const analyzePersona = () => {
     topTools.value = sortedTools
     favoriteTool.value = sortedTools[0]?.title || '暂无'
 
-    const mostActiveBucket = [...bucketCountMap.entries()].sort((left, right) => right[1] - left[1])[0]
+    const mostActiveBucket = [...bucketCountMap.entries()].sort(
+      (left, right) => right[1] - left[1]
+    )[0]
     activeBucket.value = mostActiveBucket?.[0] || '暂无数据'
   }
 
@@ -161,7 +172,6 @@ const analyzePersona = () => {
     signalCount.set(signal.type, (signalCount.get(signal.type) || 0) + 1)
   }
 
-  scores.explorer += (signalCount.get('blind-box-open') || 0) * 3
   scores.explorer += (signalCount.get('direction-room-unlocked') || 0) * 2
   scores.planner += (signalCount.get('time-capsule-save') || 0) * 3
   scores.planner += (signalCount.get('procrastination-complete') || 0) * 3
@@ -177,13 +187,10 @@ const analyzePersona = () => {
   personaDescription.value = personaMap[personaKey].description
 
   const reverseCount = signalCount.get('reverse-decider-finish') || 0
-  const blindBoxCount = signalCount.get('blind-box-open') || 0
   const starterCount = signalCount.get('procrastination-complete') || 0
 
-  if (reverseCount > blindBoxCount && reverseCount > 0) {
+  if (reverseCount > 0) {
     decisionStyle.value = '反复筛选型'
-  } else if (blindBoxCount > reverseCount && blindBoxCount > 0) {
-    decisionStyle.value = '先开再说型'
   } else if (starterCount > 0) {
     decisionStyle.value = '需要启动仪式型'
   } else {
@@ -202,9 +209,11 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
 }
 
 .page-content {
@@ -216,14 +225,14 @@ onMounted(() => {
 
 .hero-card,
 .card {
-  background: #fff;
+  background: $app-surface;
   border-radius: 24rpx;
   padding: 28rpx;
-  box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.06);
+  box-shadow: 0 8rpx 24rpx rgba(22, 24, 29, 0.06);
 }
 
 .hero-card {
-  background: linear-gradient(135deg, #111827 0%, #4338ca 100%);
+  background: linear-gradient(135deg, $app-text-primary 0%, $app-primary-color 100%);
   color: #fff;
 }
 
@@ -253,21 +262,21 @@ onMounted(() => {
 }
 
 .stat-box {
-  background: #f8fafc;
-  border-radius: 20rpx;
+  background: $app-bg-primary;
+  border-radius: 28rpx;
   padding: 20rpx;
 }
 
 .stat-label {
   display: block;
   font-size: 24rpx;
-  color: #64748b;
+  color: $app-text-tertiary;
 }
 
 .stat-value {
   display: block;
   font-size: 30rpx;
-  color: #0f172a;
+  color: $app-text-primary;
   font-weight: 600;
   margin-top: 12rpx;
 }
@@ -275,7 +284,7 @@ onMounted(() => {
 .card-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: $app-text-primary;
   margin-bottom: 20rpx;
 }
 
@@ -293,7 +302,7 @@ onMounted(() => {
 .tool-title,
 .tool-count {
   font-size: 25rpx;
-  color: #0f172a;
+  color: $app-text-primary;
 }
 
 .tag-list {
@@ -305,14 +314,14 @@ onMounted(() => {
 .tag-item {
   padding: 14rpx 18rpx;
   border-radius: 999rpx;
-  background: #ede9fe;
-  color: #6d28d9;
+  background: rgba(0, 122, 255, 0.12);
+  color: $app-primary-color;
   font-size: 24rpx;
 }
 
 .empty-text {
   font-size: 24rpx;
   line-height: 1.8;
-  color: #475569;
+  color: $app-text-secondary;
 }
 </style>

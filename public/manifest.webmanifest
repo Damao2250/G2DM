@@ -1,0 +1,19 @@
+{
+  "name": "DM工具箱",
+  "short_name": "DM工具箱",
+  "description": "集成多种不实用功能的离线工具",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f2f2f7",
+  "theme_color": "#007aff",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/static/dm-logo.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

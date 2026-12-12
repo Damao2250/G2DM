@@ -1,51 +1,45 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <!-- 页面头部 -->
     <PageHeader title="🎴 随机决策助手" subtitle="帮你做出选择" />
 
     <!-- 页面内容 -->
     <view class="page-content">
       <!-- 模式选择 -->
-      <view class="mode-tabs">
-        <view 
-          class="mode-tab" 
+      <view class="mode-segment">
+        <view
+          class="mode-option"
           :class="{ active: currentMode === 'decide' }"
           @click="currentMode = 'decide'"
         >
-          <text>决策助手</text>
+          决策助手
         </view>
-        <view 
-          class="mode-tab" 
+        <view
+          class="mode-option"
           :class="{ active: currentMode === 'random' }"
           @click="currentMode = 'random'"
         >
-          <text>随机选择</text>
+          随机选择
         </view>
       </view>
 
       <!-- 决策助手模式 -->
       <view v-show="currentMode === 'decide'" class="mode-content">
         <view class="section-title">输入选项</view>
-        
+
         <view class="options-list">
           <view v-for="(_, index) in options" :key="index" class="option-item">
-            <input 
-              v-model="options[index]" 
-              type="text" 
-              :placeholder="`选项 ${index + 1}`"
-              class="option-input"
-            />
+            <AppInput v-model="options[index]" :placeholder="`选项 ${index + 1}`" clearable />
             <view v-if="options.length > 2" class="delete-icon" @click="removeOption(index)">
-              ✕
+              <wd-icon name="close" size="24rpx" color="var(--app-text-tertiary)" />
             </view>
           </view>
         </view>
 
         <view class="button-group">
-          <button class="add-option-btn" @click="addOption">
-            <text class="btn-icon">➕</text>
-            <text>添加选项</text>
-          </button>
+          <AppButton variant="secondary" size="md" block icon="add" @click="addOption">
+            添加选项
+          </AppButton>
         </view>
 
         <!-- 决策结果 -->
@@ -59,28 +53,35 @@
               <text class="result-emoji">🎉</text>
               <text class="result-text">{{ decideResult }}</text>
             </view>
-            <button v-if="!isSpinning" class="again-btn" @click="startDecide">
-              <text class="btn-icon">🎰</text>
-              <text>再来一次</text>
-            </button>
+            <AppButton
+              v-if="!isSpinning"
+              variant="primary"
+              size="md"
+              icon="refresh"
+              @click="startDecide"
+            >
+              再来一次
+            </AppButton>
           </view>
         </view>
 
-        <button 
-          v-else 
-          class="decide-btn" 
+        <AppButton
+          v-else
+          variant="primary"
+          size="lg"
+          block
+          icon="star"
+          :disabled="options.filter((o) => o.trim()).length < 2"
           @click="startDecide"
-          :disabled="options.filter(o => o.trim()).length < 2"
         >
-          <text class="btn-icon">🎰</text>
-          <text class="btn-text">开始抽签</text>
-        </button>
+          开始抽签
+        </AppButton>
       </view>
 
       <!-- 随机选择模式 -->
       <view v-show="currentMode === 'random'" class="mode-content">
         <view class="section-title">自定义列表</view>
-        
+
         <view class="preset-buttons">
           <button class="preset-btn" @click="setPreset('meals')">
             <text class="preset-icon">🍽️</text>
@@ -105,8 +106,8 @@
         </view>
 
         <view class="input-textarea">
-          <textarea 
-            v-model="randomInput" 
+          <textarea
+            v-model="randomInput"
             placeholder="输入项目，每行一个(如:早餐、午餐、晚餐)"
             class="textarea-field"
           ></textarea>
@@ -123,34 +124,48 @@
               <text class="result-emoji">✨</text>
               <text class="result-text">{{ randomResult }}</text>
             </view>
-            <button v-if="!isSpinning" class="again-btn" @click="startRandom">
-              <text class="btn-icon">🎲</text>
-              <text>再抽一次</text>
-            </button>
+            <AppButton
+              v-if="!isSpinning"
+              variant="primary"
+              size="md"
+              icon="refresh"
+              @click="startRandom"
+            >
+              再抽一次
+            </AppButton>
           </view>
         </view>
 
-        <button 
-          v-else 
-          class="decide-btn" 
-          @click="startRandom"
+        <AppButton
+          v-else
+          variant="primary"
+          size="lg"
+          block
+          icon="star"
           :disabled="randomInputItems.length < 2"
+          @click="startRandom"
         >
-          <text class="btn-icon">🎲</text>
-          <text class="btn-text">随机选择</text>
-        </button>
+          随机选择
+        </AppButton>
       </view>
 
       <!-- 提示 -->
       <view class="tips-section">
         <view class="tips-title">💡 使用说明</view>
         <view class="tips-content">
-          <text class="tip-item">• <text class="tip-label">决策助手</text> - 在多个选项中随机选择一个</text>
-          <text class="tip-item">• <text class="tip-label">随机选择</text> - 输入自定义项目，随机抽取</text>
-          <text class="tip-item">• <text class="tip-label">快速决策</text> - 用于"今天吃什么"等日常决策</text>
+          <text class="tip-item"
+            >• <text class="tip-label">决策助手</text> - 在多个选项中随机选择一个</text
+          >
+          <text class="tip-item"
+            >• <text class="tip-label">随机选择</text> - 输入自定义项目，随机抽取</text
+          >
+          <text class="tip-item"
+            >• <text class="tip-label">快速决策</text> - 用于"今天吃什么"等日常决策</text
+          >
         </view>
       </view>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
@@ -167,8 +182,15 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import { toast } from '@/utils/feedback'
 import { ref, computed } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppInput from '@/components/ui/AppInput.vue'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 const currentMode = ref<'decide' | 'random'>('decide')
 
@@ -191,8 +213,8 @@ const isSpinning = ref(false)
 const randomInputItems = computed(() => {
   return randomInput.value
     .split('\n')
-    .map(item => item.trim())
-    .filter(item => item)
+    .map((item) => item.trim())
+    .filter((item) => item)
 })
 
 /**
@@ -202,7 +224,7 @@ const addOption = () => {
   if (options.value.length < 10) {
     options.value.push('')
   } else {
-    uni.showToast({
+    toast.show({
       title: '最多添加10个选项',
       icon: 'none'
     })
@@ -222,10 +244,10 @@ const removeOption = (index: number) => {
  * 开始决策
  */
 const startDecide = async () => {
-  const validOptions = options.value.filter(o => o.trim())
-  
+  const validOptions = options.value.filter((o) => o.trim())
+
   if (validOptions.length < 2) {
-    uni.showToast({
+    toast.show({
       title: '至少需要2个选项',
       icon: 'none'
     })
@@ -236,7 +258,7 @@ const startDecide = async () => {
   showDecideResult.value = true
 
   // 模拟转盘动画
-  await new Promise(resolve => setTimeout(resolve, 1500))
+  await new Promise((resolve) => setTimeout(resolve, 1500))
 
   const randomIndex = Math.floor(Math.random() * validOptions.length)
   decideResult.value = validOptions[randomIndex]
@@ -253,10 +275,58 @@ const setPreset = (type: string) => {
     times: '8点\n10点\n12点\n14点\n16点\n18点',
     people: '小王\n小李\n小张\n小刘\n小赵',
     poker: [
-      '♠️黑桃A', '♠️黑桃2', '♠️黑桃3', '♠️黑桃4', '♠️黑桃5', '♠️黑桃6', '♠️黑桃7', '♠️黑桃8', '♠️黑桃9', '♠️黑桃10', '♠️黑桃J', '♠️黑桃Q', '♠️黑桃K',
-      '♥️红心A', '♥️红心2', '♥️红心3', '♥️红心4', '♥️红心5', '♥️红心6', '♥️红心7', '♥️红心8', '♥️红心9', '♥️红心10', '♥️红心J', '♥️红心Q', '♥️红心K',
-      '♦️方块A', '♦️方块2', '♦️方块3', '♦️方块4', '♦️方块5', '♦️方块6', '♦️方块7', '♦️方块8', '♦️方块9', '♦️方块10', '♦️方块J', '♦️方块Q', '♦️方块K',
-      '♣️梅花A', '♣️梅花2', '♣️梅花3', '♣️梅花4', '♣️梅花5', '♣️梅花6', '♣️梅花7', '♣️梅花8', '♣️梅花9', '♣️梅花10', '♣️梅花J', '♣️梅花Q', '♣️梅花K',
+      '♠️黑桃A',
+      '♠️黑桃2',
+      '♠️黑桃3',
+      '♠️黑桃4',
+      '♠️黑桃5',
+      '♠️黑桃6',
+      '♠️黑桃7',
+      '♠️黑桃8',
+      '♠️黑桃9',
+      '♠️黑桃10',
+      '♠️黑桃J',
+      '♠️黑桃Q',
+      '♠️黑桃K',
+      '♥️红心A',
+      '♥️红心2',
+      '♥️红心3',
+      '♥️红心4',
+      '♥️红心5',
+      '♥️红心6',
+      '♥️红心7',
+      '♥️红心8',
+      '♥️红心9',
+      '♥️红心10',
+      '♥️红心J',
+      '♥️红心Q',
+      '♥️红心K',
+      '♦️方块A',
+      '♦️方块2',
+      '♦️方块3',
+      '♦️方块4',
+      '♦️方块5',
+      '♦️方块6',
+      '♦️方块7',
+      '♦️方块8',
+      '♦️方块9',
+      '♦️方块10',
+      '♦️方块J',
+      '♦️方块Q',
+      '♦️方块K',
+      '♣️梅花A',
+      '♣️梅花2',
+      '♣️梅花3',
+      '♣️梅花4',
+      '♣️梅花5',
+      '♣️梅花6',
+      '♣️梅花7',
+      '♣️梅花8',
+      '♣️梅花9',
+      '♣️梅花10',
+      '♣️梅花J',
+      '♣️梅花Q',
+      '♣️梅花K',
       '🃏王牌'
     ].join('\n')
   }
@@ -270,11 +340,11 @@ const setPreset = (type: string) => {
 const startRandom = async () => {
   const items = randomInput.value
     .split('\n')
-    .map(item => item.trim())
-    .filter(item => item)
+    .map((item) => item.trim())
+    .filter((item) => item)
 
   if (items.length < 2) {
-    uni.showToast({
+    toast.show({
       title: '至少需要2个项目',
       icon: 'none'
     })
@@ -285,7 +355,7 @@ const startRandom = async () => {
   showRandomResult.value = true
 
   // 模拟转盘动画
-  await new Promise(resolve => setTimeout(resolve, 1500))
+  await new Promise((resolve) => setTimeout(resolve, 1500))
 
   const randomIndex = Math.floor(Math.random() * items.length)
   randomResult.value = items[randomIndex]
@@ -294,9 +364,11 @@ const startRandom = async () => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
   padding: 0 0 40rpx 0;
 }
 
@@ -305,59 +377,61 @@ const startRandom = async () => {
 }
 
 /* 模式选择 */
-.mode-tabs {
+.mode-segment {
   display: flex;
-  gap: 10rpx;
-  margin-bottom: 30rpx;
-  background: white;
-  border-radius: 16rpx;
-  padding: 8rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+  padding: 6rpx;
+  margin-bottom: 24rpx;
+  background: $app-surface-muted;
+  border-radius: $app-radius-full;
 }
 
-.mode-tab {
+.mode-option {
   flex: 1;
-  padding: 14rpx 20rpx;
-  text-align: center;
+  height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $app-radius-full;
   font-size: 26rpx;
-  color: #999;
-  border-radius: 12rpx;
-  transition: all 0.3s;
+  font-weight: 600;
+  color: $app-text-secondary;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease;
 
   &.active {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    font-weight: 500;
+    background: $app-surface;
+    color: $app-text-primary;
+    box-shadow: $app-shadow-hard-sm;
   }
 }
 
 /* 模式内容 */
 .mode-content {
   animation: fadeIn 0.3s;
-  background: white;
-  border-radius: 16rpx;
+  background: $app-surface;
+  border-radius: 20rpx;
   padding: 24rpx;
   margin: 0 auto 24rpx auto;
   max-width: 690rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
 }
 
 /* 段落标题 */
 .section-title {
   font-size: 32rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
   margin-bottom: 24rpx;
   margin-left: 0;
 }
 
 /* 选项列表 */
 .options-list {
-  background: #f5f7fa;
-  border-radius: 12rpx;
+  background: $app-surface-muted;
+  border-radius: $app-radius-md;
   padding: 16rpx;
   margin-bottom: 24rpx;
-  box-shadow: none;
 }
 
 .option-item {
@@ -371,55 +445,24 @@ const startRandom = async () => {
   }
 }
 
-.option-input {
-  flex: 1;
-  padding: 12rpx 14rpx;
-  font-size: 28rpx;
-  border: 2rpx solid #e0e0e0;
-  border-radius: 8rpx;
-  background: #fafafa;
-  height: 56rpx;
-
-  &:focus {
-    border-color: #667eea;
-    background: white;
-  }
-}
-
 .delete-icon {
   width: 40rpx;
   height: 40rpx;
+  flex: 0 0 40rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24rpx;
-  color: #999;
-  background: #f5f5f5;
-  border-radius: 8rpx;
+  background: $app-surface;
+  border-radius: $app-radius-sm;
 
   &:active {
-    background: #efefef;
+    background: $app-surface-muted;
   }
 }
 
 /* 按钮组 */
 .button-group {
   margin-bottom: 24rpx;
-}
-
-.add-option-btn {
-  width: 100%;
-  height: 80rpx;
-  border: 2rpx dashed #667eea;
-  border-radius: 12rpx;
-  background: transparent;
-  color: #667eea;
-  font-size: 28rpx;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8rpx;
 }
 
 /* 预设按钮 */
@@ -431,19 +474,19 @@ const startRandom = async () => {
 }
 
 .preset-btn {
-  background: white;
-  border: 2rpx solid #e0e0e0;
-  border-radius: 12rpx;
+  background: $app-surface;
+  border: 1rpx solid $app-border;
+  border-radius: $app-radius-md;
   padding: 10rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4rpx;
   width: 100%;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+  box-shadow: $app-shadow-soft;
 
   &:active {
-    background: #f5f5f5;
+    background: $app-surface-muted;
   }
 }
 
@@ -455,11 +498,10 @@ const startRandom = async () => {
 
 /* 文本域 */
 .input-textarea {
-  background: #f5f7fa;
-  border-radius: 12rpx;
+  background: $app-surface-muted;
+  border-radius: $app-radius-md;
   padding: 16rpx;
   margin-bottom: 24rpx;
-  box-shadow: none;
 }
 
 .textarea-field {
@@ -467,46 +509,13 @@ const startRandom = async () => {
   height: 250rpx;
   padding: 12rpx;
   font-size: 28rpx;
-  border: 2rpx solid #e0e0e0;
-  border-radius: 8rpx;
-  background: #fafafa;
+  border: 2rpx solid transparent;
+  border-radius: $app-radius-md;
+  background: $app-surface;
   font-family: monospace;
   resize: none;
   line-height: 1.8;
   overflow-y: auto;
-}
-
-/* 决策按钮 */
-.decide-btn {
-  width: 100%;
-  height: 100rpx;
-  border: none;
-  border-radius: 16rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  font-size: 32rpx;
-  font-weight: bold;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12rpx;
-  margin-bottom: 0;
-
-  &:disabled {
-    opacity: 0.5;
-  }
-
-  &:active:not(:disabled) {
-    transform: scale(0.98);
-  }
-}
-
-.btn-icon {
-  font-size: 40rpx;
-}
-
-.btn-text {
-  font-size: 32rpx;
 }
 
 /* 结果区域 */
@@ -516,16 +525,18 @@ const startRandom = async () => {
 }
 
 .result-card {
-  background: white;
-  border-radius: 16rpx;
+  background: $app-surface;
+  border-radius: 20rpx;
   padding: 40rpx 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2rpx 8rpx rgba(0, 0, 0, 0.04),
+    0 12rpx 32rpx rgba(0, 0, 0, 0.06);
   text-align: center;
 }
 
 .result-title {
   font-size: 28rpx;
-  color: #999;
+  color: $app-text-tertiary;
   margin-bottom: 24rpx;
 }
 
@@ -537,8 +548,8 @@ const startRandom = async () => {
   display: inline-block;
   width: 60rpx;
   height: 60rpx;
-  border: 6rpx solid #f0f0f0;
-  border-top-color: #667eea;
+  border: 6rpx solid $app-surface-muted;
+  border-top-color: $app-primary-color;
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
@@ -558,45 +569,25 @@ const startRandom = async () => {
 
 .result-text {
   font-size: 40rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
   word-break: break-all;
   max-width: 300rpx;
 }
 
-.again-btn {
-  width: 100%;
-  height: 80rpx;
-  margin-top: 24rpx;
-  border: none;
-  border-radius: 12rpx;
-  background: #f0f0f0;
-  color: #666;
-  font-size: 28rpx;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8rpx;
-
-  &:active {
-    background: #e8e8e8;
-  }
-}
-
 /* 提示 */
 .tips-section {
-  background: white;
-  border-radius: 16rpx;
+  background: $app-surface;
+  border-radius: 20rpx;
   padding: 24rpx;
-  border-left: 4rpx solid #667eea;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+  border-left: 4rpx solid $app-primary-color;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
 }
 
 .tips-title {
   font-size: 28rpx;
   font-weight: 600;
-  color: #333;
+  color: $app-text-primary;
   margin-bottom: 16rpx;
 }
 
@@ -609,11 +600,11 @@ const startRandom = async () => {
 .tip-item {
   font-size: 24rpx;
   line-height: 1.6;
-  color: #666;
+  color: $app-text-secondary;
 }
 
 .tip-label {
-  color: #667eea;
+  color: $app-primary-color;
   font-weight: 500;
 }
 

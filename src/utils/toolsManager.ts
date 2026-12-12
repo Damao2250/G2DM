@@ -6,11 +6,10 @@
 
 import { getDefaultToolsList, type ToolItem } from './defaultTools'
 import dayjs from './dayjs'
+import { readRaw, writeRaw, STORAGE_KEYS } from './storage'
 
 export type { ToolItem } from './defaultTools'
 export { getDefaultToolsList } from './defaultTools'
-
-const TOOLS_CONFIG_KEY = 'tools_config'
 
 const mergeToolsWithDefaults = (savedTools: ToolItem[], defaultTools: ToolItem[]): ToolItem[] => {
   const defaultToolMap = new Map(defaultTools.map((tool) => [tool.url, tool]))
@@ -47,14 +46,10 @@ const mergeToolsWithDefaults = (savedTools: ToolItem[], defaultTools: ToolItem[]
  */
 export async function getToolsList(): Promise<ToolItem[]> {
   const defaultTools = getDefaultToolsList()
+  const config = readRaw<{ tools?: ToolItem[] } | null>(STORAGE_KEYS.toolsConfig, null)
 
-  try {
-    const config = await uni.getStorage({ key: TOOLS_CONFIG_KEY })
-    if (config.data && Array.isArray(config.data.tools)) {
-      return mergeToolsWithDefaults(config.data.tools, defaultTools)
-    }
-  } catch (e) {
-    // 配置不存在，使用默认列表
+  if (config && Array.isArray(config.tools)) {
+    return mergeToolsWithDefaults(config.tools, defaultTools)
   }
 
   return defaultTools
@@ -64,16 +59,12 @@ export async function getToolsList(): Promise<ToolItem[]> {
  * 保存工具顺序配置
  */
 export async function saveToolsOrder(tools: ToolItem[]): Promise<void> {
-  try {
-    await uni.setStorage({
-      key: TOOLS_CONFIG_KEY,
-      data: {
-        tools,
-        timestamp: dayjs().valueOf()
-      }
-    })
-  } catch (e) {
-    console.error('保存工具配置失败:', e)
+  const saved = writeRaw(STORAGE_KEYS.toolsConfig, {
+    tools,
+    timestamp: dayjs().valueOf()
+  })
+
+  if (!saved) {
     throw new Error('保存工具配置失败')
   }
 }
@@ -83,7 +74,7 @@ export async function saveToolsOrder(tools: ToolItem[]): Promise<void> {
  */
 export async function resetToolsOrder(): Promise<void> {
   try {
-    await uni.removeStorage({ key: TOOLS_CONFIG_KEY })
+    uni.removeStorageSync(STORAGE_KEYS.toolsConfig)
   } catch (e) {
     console.error('重置工具配置失败:', e)
     throw new Error('重置工具配置失败')
@@ -93,11 +84,7 @@ export async function resetToolsOrder(): Promise<void> {
 /**
  * 移动工具位置
  */
-export function moveToolItem(
-  tools: ToolItem[],
-  fromIndex: number,
-  toIndex: number
-): ToolItem[] {
+export function moveToolItem(tools: ToolItem[], fromIndex: number, toIndex: number): ToolItem[] {
   if (fromIndex < 0 || fromIndex >= tools.length || toIndex < 0 || toIndex >= tools.length) {
     return tools
   }

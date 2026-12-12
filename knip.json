@@ -1,0 +1,11 @@
+{
+  "entry": [
+    "src/main.ts",
+    "src/pages/**/*.vue",
+    "src/pkg-*/**/*.vue",
+    "scripts/*.{ts,mjs}",
+    "tests/**/*.test.ts"
+  ],
+  "project": ["src/**/*.{ts,vue}", "scripts/**/*.{ts,mjs}", "tests/**/*.ts"],
+  "ignoreDependencies": ["@dcloudio/*", "wot-design-uni"]
+}

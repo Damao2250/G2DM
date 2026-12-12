@@ -12,7 +12,7 @@ declare const EncodeUtils: {
   utf8to16: (str: string) => string
   utf16to8: (str: string) => string
   html2js: (str: string) => string
-  urlParamsDecode: (str: string) => { error?: string } | Record<string, any>
+  urlParamsDecode: (str: string) => { error?: string } | Record<string, unknown>
 }
 
 export default EncodeUtils

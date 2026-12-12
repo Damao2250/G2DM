@@ -1,5 +1,5 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <!-- 页面头部 -->
     <PageHeader title="⏰ 当前时间" subtitle="精确到毫秒的时间工具" />
 
@@ -15,26 +15,36 @@
           <view v-else>{{ formatMainTime() }}</view>
         </view>
         <view class="time-meta">
-          <text class="meta-item">📅 {{ dayOfWeek }}</text>
+          <text class="meta-item">{{ dayOfWeek }}</text>
           <text class="meta-divider">•</text>
-          <text class="meta-item">🕐 第 {{ dayOfYear }} 天</text>
+          <text class="meta-item">第 {{ dayOfYear }} 天</text>
         </view>
         <view class="copy-hint" v-if="showCopyHint">✓ 已复制</view>
       </view>
 
       <!-- 记录按钮 -->
       <view class="record-button-wrapper">
-        <button class="record-btn" @click="addRecord">📍 记录当前时间</button>
+        <AppButton variant="success" size="lg" block icon="time" @click="addRecord">
+          记录当前时间
+        </AppButton>
       </view>
 
       <!-- 格式选择器 -->
       <view class="card format-selector-card">
         <view class="card-title">时间格式</view>
-        <view class="format-buttons">
-          <wd-button v-for="fmt in formatOptions" :key="fmt.value"
-            :type="currentFormat === fmt.value ? 'primary' : 'default'" size="small" @click="currentFormat = fmt.value">
+        <view class="segmented-control">
+          <view
+            v-for="fmt in formatOptions"
+            :key="fmt.value"
+            class="segment"
+            :class="{ active: currentFormat === fmt.value }"
+            role="button"
+            :aria-label="fmt.label"
+            :aria-pressed="currentFormat === fmt.value"
+            @click="currentFormat = fmt.value"
+          >
             {{ fmt.label }}
-          </wd-button>
+          </view>
         </view>
         <view class="format-display">
           <text class="format-label">当前格式示例：</text>
@@ -81,21 +91,34 @@
       <view class="card quick-copy-card">
         <view class="card-title">快速复制</view>
         <view class="button-grid">
-          <wd-button block @click="copyTime('full')">📋 完整时间</wd-button>
-          <wd-button block @click="copyTime('date')">📅 仅日期</wd-button>
-          <wd-button block @click="copyTime('time')">🕐 仅时间</wd-button>
-          <wd-button block @click="copyTime('timestamp')">🔢 时间戳</wd-button>
+          <AppButton variant="secondary" size="md" block @click="copyTime('full')"
+            >完整时间</AppButton
+          >
+          <AppButton variant="secondary" size="md" block @click="copyTime('date')"
+            >仅日期</AppButton
+          >
+          <AppButton variant="secondary" size="md" block @click="copyTime('time')"
+            >仅时间</AppButton
+          >
+          <AppButton variant="secondary" size="md" block @click="copyTime('timestamp')"
+            >时间戳</AppButton
+          >
         </view>
       </view>
 
       <!-- 时间记录卡片 -->
       <view class="card record-card" v-if="records.length > 0">
         <view class="card-header-with-action">
-          <view class="card-title">📌 时间记录</view>
-          <wd-button size="small" type="danger" @click="clearRecords">清空</wd-button>
+          <view class="card-title">时间记录</view>
+          <AppButton variant="danger" size="sm" @click="clearRecords">清空</AppButton>
         </view>
         <view class="record-list">
-          <view v-for="(record, index) in records" :key="index" class="record-item" @click="copyRecord(record)">
+          <view
+            v-for="(record, index) in records"
+            :key="index"
+            class="record-item"
+            @click="copyRecord(record)"
+          >
             <view class="record-index">{{ records.length - index }}</view>
             <view class="record-content">
               <text class="record-time">{{ record }}</text>
@@ -107,20 +130,29 @@
 
       <!-- 世界时间卡片 -->
       <view class="card world-time-card">
-        <view class="card-title">🌍 世界时间</view>
+        <view class="card-title">世界时间</view>
         <view class="world-grid">
           <view class="world-city-item" v-for="city in worldCitiesInfo" :key="city.name">
             <!-- 模拟时钟 -->
             <view class="clock-face" :class="{ 'clock-night': !city.isDay }">
               <text class="clock-12">12</text>
               <text class="clock-3">3</text>
-              
-              <view class="hand hour-hand" :style="{ transform: `rotate(${city.hourDeg}deg)` }"></view>
-              <view class="hand minute-hand" :style="{ transform: `rotate(${city.minuteDeg}deg)` }"></view>
-              <view class="hand second-hand" :style="{ transform: `rotate(${city.secondDeg}deg)` }"></view>
+
+              <view
+                class="hand hour-hand"
+                :style="{ transform: `rotate(${city.hourDeg}deg)` }"
+              ></view>
+              <view
+                class="hand minute-hand"
+                :style="{ transform: `rotate(${city.minuteDeg}deg)` }"
+              ></view>
+              <view
+                class="hand second-hand"
+                :style="{ transform: `rotate(${city.secondDeg}deg)` }"
+              ></view>
               <view class="center-dot"></view>
             </view>
-            
+
             <!-- 城市信息 -->
             <view class="city-meta">
               <view class="city-name">{{ city.name }}</view>
@@ -133,6 +165,7 @@
         </view>
       </view>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 <script lang="ts">
@@ -146,314 +179,59 @@ export default {
 }
 </script>
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
 import PageHeader from '@/components/PageHeader.vue'
-import dayjs, { type Dayjs } from '@/utils/dayjs'
+import AppButton from '@/components/ui/AppButton.vue'
+import { useTimeNow } from './useTimeNow'
 
-// 时间相关的 ref
-const currentTime = ref<Dayjs>(dayjs())
-let timer: number | null = null
-
-// UI 状态
-const currentFormat = ref<'full' | 'short' | '12h'>('full')
-const showCopyHint = ref(false)
-const records = ref<string[]>([])
-
-// 格式选项
-const formatOptions = [
-  { label: '完整格式', value: 'full' as const },
-  { label: '简洁格式', value: 'short' as const },
-  { label: '12小时制', value: '12h' as const }
-]
-
-// 生命周期
-onMounted(() => {
-  updateTime()
-  // 每10毫秒更新一次时间，显示毫秒级变化
-  timer = setInterval(() => {
-    updateTime()
-  }, 10) as unknown as number
-})
-
-onBeforeUnmount(() => {
-  if (timer) {
-    clearInterval(timer)
-  }
-})
-
-// 时间更新函数
-const updateTime = () => {
-  currentTime.value = dayjs()
-}
-
-// 通用时间分量提取和格式化
-const getTimeParts = (time: Dayjs) => {
-  return {
-    year: time.year(),
-    month: time.format('MM'),
-    day: time.format('DD'),
-    hours: time.format('HH'),
-    minutes: time.format('mm'),
-    seconds: time.format('ss'),
-    milliseconds: time.format('SSS')
-  }
-}
-
-// 完整格式：YYYY-MM-DD HH:MM:SS.mmm
-const formatFull = (time: Dayjs): string => {
-  const { year, month, day, hours, minutes, seconds, milliseconds } = getTimeParts(time)
-  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}.${milliseconds}`
-}
-
-// 简洁格式：YYYY-MM-DD HH:MM:SS
-const formatShort = (time: Dayjs): string => {
-  const { year, month, day, hours, minutes, seconds } = getTimeParts(time)
-  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
-}
-
-// 12小时制：MM-DD HH:MM:SS AM/PM
-const format12Hour = (time: Dayjs): string => {
-  return time.format('MM-DD hh:mm:ss A')
-}
-
-// 格式化主显示时间
-const formatMainTime = (): string => {
-  const time = currentTime.value
-
-  switch (currentFormat.value) {
-    case 'short':
-      return formatShort(time)
-    case '12h':
-      return format12Hour(time)
-    default:
-      return formatFull(time)
-  }
-}
-
-// 星期数组缓存
-const DAYS_OF_WEEK = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
-
-// 计算属性
-const dayOfWeek = computed(() => {
-  return DAYS_OF_WEEK[currentTime.value.day()]
-})
-
-const dayOfYear = computed(() => {
-  return currentTime.value.diff(currentTime.value.startOf('year'), 'day') + 1
-})
-
-const timestamp = computed(() => {
-  return currentTime.value.valueOf().toString()
-})
-
-const timezone = computed(() => {
-  const offset = currentTime.value.utcOffset()
-  const hours = Math.floor(Math.abs(offset) / 60)
-  const minutes = Math.abs(offset) % 60
-  const sign = offset >= 0 ? '+' : '-'
-  return `UTC${sign}${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
-})
-
-const currentYear = computed(() => {
-  return currentTime.value.format('YYYY')
-})
-
-const currentMonth = computed(() => {
-  const month = currentTime.value.month() + 1
-  return `${month}月`
-})
-
-const season = computed(() => {
-  const month = currentTime.value.month() + 1
-  if (month >= 3 && month <= 5) return '春季'
-  if (month >= 6 && month <= 8) return '夏季'
-  if (month >= 9 && month <= 11) return '秋季'
-  return '冬季'
-})
-
-const weekNumber = computed(() => {
-  return currentTime.value.week()
-})
-
-// 完整格式分行显示
-const formattedDate = computed(() => {
-  return currentTime.value.format('YYYY-MM-DD')
-})
-
-const formattedTime = computed(() => {
-  return currentTime.value.format('HH:mm:ss.SSS')
-})
-
-// 复制函数
-const copyMainTime = () => {
-  copyToClipboard(formatMainTime())
-}
-
-const copyTimestamp = () => {
-  copyToClipboard(timestamp.value)
-}
-
-const copyTime = (type: 'full' | 'date' | 'time' | 'timestamp') => {
-  const time = currentTime.value
-  let text = ''
-
-  switch (type) {
-    case 'full':
-      text = formatFull(time)
-      break
-    case 'date': {
-      const { year, month, day } = getTimeParts(time)
-      text = `${year}-${month}-${day}`
-      break
-    }
-    case 'time': {
-      const { hours, minutes, seconds } = getTimeParts(time)
-      text = `${hours}:${minutes}:${seconds}`
-      break
-    }
-    case 'timestamp':
-      text = timestamp.value
-      break
-  }
-
-  copyToClipboard(text)
-}
-
-const copyToClipboard = (text: string) => {
-  uni.setClipboardData({
-    data: text,
-    success: () => {
-      showCopyHint.value = true
-      uni.showToast({
-        title: '已复制',
-        duration: 1000
-      })
-      setTimeout(() => {
-        showCopyHint.value = false
-      }, 2000)
-    },
-    fail: () => {
-      uni.showToast({
-        title: '复制失败',
-        icon: 'error',
-        duration: 1000
-      })
-    }
-  })
-}
-
-// 记录相关函数
-const addRecord = () => {
-  const fullTime = formatFull(currentTime.value)
-  records.value.unshift(fullTime)
-  uni.showToast({
-    title: '已记录',
-    duration: 800
-  })
-}
-
-const removeRecord = (index: number) => {
-  records.value.splice(index, 1)
-}
-
-const clearRecords = () => {
-  uni.showModal({
-    title: '确认清空',
-    content: '确定要清空所有记录吗？',
-    success: res => {
-      if (res.confirm) {
-        records.value = []
-        uni.showToast({
-          title: '已清空',
-          duration: 800
-        })
-      }
-    }
-  })
-}
-
-const copyRecord = (record: string) => {
-  copyToClipboard(record)
-}
-
-// 世界时间数据
-const worldCities = [
-  { name: '北京', offset: 8 },
-  { name: '东京', offset: 9 },
-  { name: '悉尼', offset: 11 },
-  { name: '迪拜', offset: 4 },
-  { name: '莫斯科', offset: 3 },
-  { name: '巴黎', offset: 1 },
-  { name: '伦敦', offset: 0 },
-  { name: '纽约', offset: -4 },
-  { name: '洛杉矶', offset: -7 },
-  { name: '旧金山', offset: -7 }
-]
-
-const worldCitiesInfo = computed(() => {
-  const time = currentTime.value
-  const localOffset = time.utcOffset() / 60
-
-  return worldCities.map(city => {
-    const cityTime = time.utc().utcOffset(city.offset * 60)
-    const hours = cityTime.hour()
-    const minutes = cityTime.minute()
-    const seconds = cityTime.second()
-    const milliseconds = cityTime.millisecond()
-
-    // Day or Night (6:00 - 18:00 is Day)
-    const isDay = hours >= 6 && hours < 18
-
-    // Offset diff
-    const diffHours = city.offset - localOffset
-    let diffText = ''
-    if (diffHours === 0) {
-      diffText = '时间相同'
-    } else if (diffHours > 0) {
-      diffText = `比本地快 ${Math.round(diffHours)} 小时`
-    } else {
-      diffText = `比本地慢 ${Math.round(Math.abs(diffHours))} 小时`
-    }
-
-    // Analog clock degrees
-    const secondFull = seconds + milliseconds / 1000
-    const secondDeg = secondFull * 6
-    const minuteDeg = minutes * 6 + secondFull * 0.1
-    const hourDeg = (hours % 12) * 30 + minutes * 0.5
-
-    return {
-      ...city,
-      isDay,
-      timeStr: cityTime.format('HH:mm'),
-      diffText,
-      secondDeg,
-      minuteDeg,
-      hourDeg
-    }
-  })
-})
+const {
+  themeClass,
+  currentFormat,
+  formattedDate,
+  formattedTime,
+  formatMainTime,
+  dayOfWeek,
+  dayOfYear,
+  showCopyHint,
+  addRecord,
+  formatOptions,
+  copyMainTime,
+  copyTimestamp,
+  timestamp,
+  timezone,
+  currentYear,
+  season,
+  currentMonth,
+  weekNumber,
+  copyTime,
+  records,
+  clearRecords,
+  copyRecord,
+  removeRecord,
+  worldCitiesInfo
+} = useTimeNow()
 </script>
 <style scoped lang="scss">
 @use '../../../styles/theme.scss' as *;
 
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
   padding: 0 0 40rpx 0;
 }
 
 .card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 40rpx;
   margin-bottom: 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow: $app-shadow-soft;
 }
 
 .card-title {
   font-size: 32rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
   margin-bottom: 20rpx;
 }
 
@@ -475,22 +253,22 @@ const worldCitiesInfo = computed(() => {
   align-items: center;
   justify-content: center;
   min-height: 320rpx;
-  background: linear-gradient(135deg, #f5f7ff 0%, #e8eaf6 100%);
+  background: $app-surface;
   position: relative;
-  box-shadow: 0 8rpx 24rpx rgba(102, 126, 234, 0.2);
+  box-shadow: $app-shadow-soft;
 
   .time-display {
     font-size: 72rpx;
     font-weight: 700;
-    color: #1a1a1a;
+    color: $app-text-primary;
     font-family: 'Courier New', 'Monaco', 'Consolas', monospace;
     text-align: center;
     letter-spacing: 2rpx;
     word-break: keep-all;
     line-height: 1.3;
     padding: 20rpx 40rpx;
-    background: rgba(255, 255, 255, 0.95);
-    border-radius: 16rpx;
+    background: $app-surface-muted;
+    border-radius: $app-radius-md;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     transform: translateZ(0);
@@ -503,8 +281,8 @@ const worldCitiesInfo = computed(() => {
     flex-direction: column;
     gap: 16rpx;
     padding: 30rpx 50rpx;
-    background: rgba(255, 255, 255, 0.95);
-    border-radius: 20rpx;
+    background: $app-surface-muted;
+    border-radius: $app-radius-lg;
 
     .time-date {
       font-size: 60rpx;
@@ -523,7 +301,7 @@ const worldCitiesInfo = computed(() => {
   .time-meta {
     margin-top: 28rpx;
     font-size: 28rpx;
-    color: rgba(44, 62, 80, 0.7);
+    color: $app-text-secondary;
     display: flex;
     align-items: center;
     gap: 24rpx;
@@ -535,7 +313,7 @@ const worldCitiesInfo = computed(() => {
     }
 
     .meta-divider {
-      color: rgba(44, 62, 80, 0.4);
+      color: $app-text-tertiary;
       font-weight: 300;
     }
   }
@@ -560,50 +338,47 @@ const worldCitiesInfo = computed(() => {
   margin: 0 30rpx 30rpx;
 }
 
-.record-btn {
-  width: 100%;
-  padding: 24rpx;
-  background: linear-gradient(135deg, #5dbc4c 0%, #4caf50 100%);
-  color: white;
-  border-radius: 12rpx;
-  font-size: 30rpx;
-  font-weight: bold;
-  text-align: center;
-  border: none;
-  box-shadow: 0 4rpx 12rpx rgba(93, 188, 76, 0.3);
-  transition: all 0.3s;
-
-  &:active {
-    transform: scale(0.95);
-    box-shadow: 0 2rpx 8rpx rgba(93, 188, 76, 0.3);
-  }
-}
-
 /* ===== 格式选择卡片 ===== */
 .format-selector-card {
-  .format-buttons {
+  .segmented-control {
     display: flex;
-    gap: 20rpx;
+    padding: 6rpx;
     margin-bottom: 20rpx;
+    background: $app-surface-muted;
+    border-radius: $app-radius-full;
+  }
 
-    :deep(.wd-button) {
-      flex: 1;
-      min-width: 150rpx;
-      font-size: 28rpx !important;
-      padding: 24rpx !important;
+  .segment {
+    flex: 1;
+    height: 64rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: $app-radius-full;
+    font-size: 26rpx;
+    font-weight: 600;
+    color: $app-text-secondary;
+    transition:
+      background 0.18s ease,
+      color 0.18s ease;
+
+    &.active {
+      background: $app-surface;
+      color: $app-text-primary;
+      box-shadow: $app-shadow-hard-sm;
     }
   }
 
   .format-display {
-    background: #f5f5f5;
+    background: $app-surface-muted;
     padding: 24rpx;
-    border-radius: 12rpx;
+    border-radius: $app-radius-md;
     margin-top: 20rpx;
 
     .format-label {
       display: block;
       font-size: 24rpx;
-      color: #999;
+      color: $app-text-tertiary;
       margin-bottom: 12rpx;
     }
 
@@ -611,7 +386,7 @@ const worldCitiesInfo = computed(() => {
       display: block;
       font-size: 28rpx;
       font-family: 'Courier New', monospace;
-      color: #667eea;
+      color: $app-primary-color;
       font-weight: 600;
       word-break: break-all;
       line-height: 1.4;
@@ -635,12 +410,12 @@ const worldCitiesInfo = computed(() => {
     display: flex;
     flex-direction: column;
     padding: 20rpx;
-    background: #f5f5f5;
-    border-radius: 12rpx;
+    background: $app-bg-primary;
+    border-radius: 20rpx;
     transition: all 0.3s;
 
     &:active {
-      background: #667eea;
+      background: $app-primary-color;
       transform: scale(0.95);
 
       .info-label {
@@ -654,15 +429,15 @@ const worldCitiesInfo = computed(() => {
 
     .info-label {
       font-size: 24rpx;
-      color: #999;
+      color: $app-text-tertiary;
       margin-bottom: 8rpx;
       font-weight: 500;
     }
 
     .info-value {
       font-size: 28rpx;
-      color: #333;
-      font-weight: bold;
+      color: $app-text-primary;
+      font-weight: 600;
       font-family: 'Courier New', monospace;
       word-break: break-all;
       line-height: 1.3;
@@ -676,12 +451,6 @@ const worldCitiesInfo = computed(() => {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 20rpx;
-
-    :deep(.wd-button) {
-      width: 100%;
-      font-size: 28rpx !important;
-      padding: 24rpx !important;
-    }
   }
 }
 
@@ -698,8 +467,8 @@ const worldCitiesInfo = computed(() => {
       gap: 20rpx;
       padding: 20rpx;
       margin-bottom: 16rpx;
-      background: #f5f5f5;
-      border-radius: 12rpx;
+      background: $app-bg-primary;
+      border-radius: 20rpx;
       transition: all 0.3s;
       border: 2rpx solid transparent;
 
@@ -708,9 +477,9 @@ const worldCitiesInfo = computed(() => {
       }
 
       &:active {
-        background: #667eea;
+        background: $app-primary-color;
         transform: scale(0.98);
-        border-color: #667eea;
+        border-color: $app-primary-color;
 
         .record-index {
           color: white;
@@ -729,12 +498,12 @@ const worldCitiesInfo = computed(() => {
 
       .record-index {
         font-size: 24rpx;
-        color: #999;
-        font-weight: bold;
+        color: $app-text-tertiary;
+        font-weight: 600;
         min-width: 40rpx;
         text-align: center;
         padding: 8rpx;
-        background: white;
+        background: $app-surface;
         border-radius: 8rpx;
       }
 
@@ -744,7 +513,7 @@ const worldCitiesInfo = computed(() => {
 
         .record-time {
           font-size: 26rpx;
-          color: #333;
+          color: $app-text-primary;
           font-family: 'Courier New', monospace;
           font-weight: 500;
           word-break: break-all;
@@ -772,7 +541,7 @@ const worldCitiesInfo = computed(() => {
   }
 
   .record-list::-webkit-scrollbar-track {
-    background: #f5f5f5;
+    background: $app-bg-primary;
     border-radius: 3rpx;
   }
 
@@ -796,8 +565,8 @@ const worldCitiesInfo = computed(() => {
   }
 
   .world-city-item {
-    background: #fdfdfd;
-    border-radius: 16rpx;
+    background: $app-surface;
+    border-radius: 20rpx;
     padding: 30rpx 10rpx 20rpx;
     display: flex;
     flex-direction: column;
@@ -811,8 +580,8 @@ const worldCitiesInfo = computed(() => {
     height: 200rpx;
     border-radius: 50%;
     position: relative;
-    background: #ffffff;
-    border: 6rpx solid #efefef;
+    background: $app-surface;
+    border: 6rpx solid $app-surface-muted;
     box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.05);
     box-sizing: border-box;
     margin-bottom: 30rpx;
@@ -825,15 +594,16 @@ const worldCitiesInfo = computed(() => {
     }
   }
 
-  .clock-12, .clock-3 {
+  .clock-12,
+  .clock-3 {
     position: absolute;
     font-size: 26rpx;
     font-weight: 700;
-    color: #666;
+    color: $app-text-secondary;
     font-family: 'Helvetica Neue', Helvetica, sans-serif;
   }
-  
-  .clock-night .clock-12, 
+
+  .clock-night .clock-12,
   .clock-night .clock-3 {
     color: #ddd;
   }
@@ -854,33 +624,33 @@ const worldCitiesInfo = computed(() => {
     position: absolute;
     left: 50%;
     top: 50%;
-    border-radius: 10rpx; /* 圆角指针 */
+    border-radius: 20rpx; /* 圆角指针 */
   }
 
   .hour-hand {
     width: 8rpx;
     height: 50rpx;
-    background: #444;
+    background: $app-text-primary;
     margin-left: -4rpx;
     margin-top: -50rpx;
     transform-origin: 50% 50rpx;
   }
-  
+
   .clock-night .hour-hand {
-    background: #fff;
+    background: #ffffff;
   }
 
   .minute-hand {
     width: 6rpx;
     height: 70rpx;
-    background: #444;
+    background: $app-text-primary;
     margin-left: -3rpx;
     margin-top: -70rpx;
     transform-origin: 50% 70rpx;
   }
-  
+
   .clock-night .minute-hand {
-    background: #fff;
+    background: #ffffff;
   }
 
   .second-hand {
@@ -902,7 +672,7 @@ const worldCitiesInfo = computed(() => {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    border: 4rpx solid #444;
+    border: 4rpx solid $app-text-primary;
     box-sizing: border-box;
   }
 
@@ -921,13 +691,13 @@ const worldCitiesInfo = computed(() => {
 
   .city-name {
     font-size: 28rpx;
-    font-weight: bold;
-    color: #333;
+    font-weight: 600;
+    color: $app-text-primary;
     margin-bottom: 2rpx;
-    background: #fff;
+    background: $app-surface;
     padding: 6rpx 14rpx;
-    border-radius: 6rpx;
-    box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.05);
+    border-radius: 12rpx;
+    box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
   }
 
   .city-details {
@@ -941,12 +711,13 @@ const worldCitiesInfo = computed(() => {
     color: #db4437;
     font-weight: 300;
     line-height: 1;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family:
+      -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   }
 
   .city-offset {
     font-size: 18rpx;
-    color: #999;
+    color: $app-text-tertiary;
     margin-top: 6rpx;
     white-space: nowrap;
   }
@@ -954,7 +725,6 @@ const worldCitiesInfo = computed(() => {
 
 /* ===== 动画 ===== */
 @keyframes pulse {
-
   0%,
   100% {
     opacity: 1;

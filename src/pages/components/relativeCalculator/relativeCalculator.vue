@@ -1,5 +1,5 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <!-- 顶部标题栏 -->
     <PageHeader title="👨‍👩‍👧‍👦 亲戚计算器" subtitle="快速查询家庭称谓关系" />
 
@@ -12,10 +12,14 @@
     <view class="card">
       <view class="card-title">方式一：文字输入</view>
       <view class="input-section">
-        <input class="relation-input" v-model="inputText" placeholder="例如：爸爸的妈妈、妈妈的哥哥的女儿" @input="onInputChange" />
+        <AppInput
+          v-model="inputText"
+          placeholder="例如：爸爸的妈妈、妈妈的哥哥的女儿"
+          @input="onInputChange"
+        />
         <view class="input-actions">
           <view class="input-tip">支持多种叫法：爸/爹/老爸、妈/娘/老妈等</view>
-          <button class="clear-btn" @tap="clearInput" v-if="inputText">清空</button>
+          <AppButton v-if="inputText" variant="ghost" size="sm" @click="clearInput">清空</AppButton>
         </view>
       </view>
       <view class="result-box" v-if="inputResult">
@@ -38,16 +42,17 @@
             <view class="step-name">{{ item }}</view>
             <view class="step-close" @tap="removeStep(index)">✕</view>
           </view>
-          <view class="reset-btn-inline" @tap="resetRelations">🔄 重置</view>
+          <AppButton variant="secondary" size="sm" @click="resetRelations">重置</AppButton>
         </view>
-        <view v-else class="empty-state">
-          👇 点击下方按钮构建关系
-        </view>
+        <view v-else class="empty-state"> 👇 点击下方按钮构建关系 </view>
       </view>
 
       <view class="button-section">
-        <view class="card-title">{{ relationChain.length === 0 ? '选择对方是你的' : `然后${relationChain[relationChain.length -
-          1]}的` }}</view>
+        <view class="card-title">{{
+          relationChain.length === 0
+            ? '选择对方是你的'
+            : `然后${relationChain[relationChain.length - 1]}的`
+        }}</view>
         <view class="button-grid">
           <view class="btn" @tap="addRelation('爸爸')">👨 爸爸</view>
           <view class="btn" @tap="addRelation('妈妈')">👩 妈妈</view>
@@ -55,10 +60,18 @@
           <view class="btn" @tap="addRelation('姐姐')">👧 姐姐</view>
           <view class="btn" @tap="addRelation('弟弟')">👦 弟弟</view>
           <view class="btn" @tap="addRelation('妹妹')">👧 妹妹</view>
-          <view class="btn" @tap="addRelation('儿子')" v-if="relationChain.length > 0">👶 儿子</view>
-          <view class="btn" @tap="addRelation('女儿')" v-if="relationChain.length > 0">👶 女儿</view>
-          <view class="btn" @tap="addRelation('丈夫')" v-if="relationChain.length > 0">💍 丈夫</view>
-          <view class="btn" @tap="addRelation('妻子')" v-if="relationChain.length > 0">💍 妻子</view>
+          <view class="btn" @tap="addRelation('儿子')" v-if="relationChain.length > 0"
+            >👶 儿子</view
+          >
+          <view class="btn" @tap="addRelation('女儿')" v-if="relationChain.length > 0"
+            >👶 女儿</view
+          >
+          <view class="btn" @tap="addRelation('丈夫')" v-if="relationChain.length > 0"
+            >💍 丈夫</view
+          >
+          <view class="btn" @tap="addRelation('妻子')" v-if="relationChain.length > 0"
+            >💍 妻子</view
+          >
         </view>
       </view>
     </view>
@@ -77,8 +90,7 @@
         <view class="example-btn" @tap="loadExample('丈夫的爸爸')">公公</view>
       </view>
     </view>
-
-
+    <FeedbackHost />
   </view>
 </template>
 
@@ -94,9 +106,15 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
 import { ref, watch } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppInput from '@/components/ui/AppInput.vue'
 import relationship from 'relationship.js'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 // 文字输入模式
 const inputText = ref<string>('')
@@ -196,15 +214,21 @@ function loadExample(example: string) {
 }
 
 // 监听关系链变化
-watch(relationChain, () => {
-  calculateButtonResult()
-}, { deep: true })
+watch(
+  relationChain,
+  () => {
+    calculateButtonResult()
+  },
+  { deep: true }
+)
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
   padding: 0 0 40rpx 0;
 }
 
@@ -212,9 +236,9 @@ watch(relationChain, () => {
 .guide-card {
   margin: 20rpx 30rpx;
   padding: 24rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 16rpx;
-  box-shadow: 0 4rpx 16rpx rgba(102, 126, 234, 0.3);
+  background: linear-gradient(135deg, $app-primary-color 0%, $app-primary-dark 100%);
+  border-radius: $app-radius-lg;
+  box-shadow: 0 8rpx 20rpx rgba(0, 122, 255, 0.24);
 
   .guide-text {
     font-size: 26rpx;
@@ -227,37 +251,22 @@ watch(relationChain, () => {
 .card {
   margin: 20rpx 30rpx;
   padding: 24rpx;
-  background: white;
-  border-radius: 16rpx;
-  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.08);
+  background: $app-surface;
+  border-radius: $app-radius-lg;
+  box-shadow: $app-shadow-soft;
 }
 
 .card-title {
   font-size: 28rpx;
   font-weight: 600;
-  color: #333;
+  color: $app-text-primary;
   margin-bottom: 20rpx;
   padding-bottom: 12rpx;
-  border-bottom: 2rpx solid #f5f5f5;
+  border-bottom: 2rpx solid $app-border;
 }
 
 /* 文字输入区域 */
 .input-section {
-  .relation-input {
-    width: 100%;
-    min-height: 80rpx;
-    padding: 20rpx 24rpx;
-    font-size: 32rpx;
-    line-height: 1.5;
-    border: 2rpx solid #e0e0e0;
-    border-radius: 12rpx;
-    box-sizing: border-box;
-
-    &:focus {
-      border-color: #667eea;
-    }
-  }
-
   .input-actions {
     display: flex;
     justify-content: space-between;
@@ -267,29 +276,16 @@ watch(relationChain, () => {
 
   .input-tip {
     font-size: 22rpx;
-    color: #999;
+    color: $app-text-tertiary;
     flex: 1;
-  }
-
-  .clear-btn {
-    padding: 8rpx 24rpx;
-    background: #f5576c;
-    color: white;
-    border-radius: 8rpx;
-    font-size: 24rpx;
-    border: none;
-
-    &:active {
-      opacity: 0.8;
-    }
   }
 }
 
 .result-box {
   margin-top: 24rpx;
   padding: 20rpx;
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-  border-radius: 12rpx;
+  background: linear-gradient(135deg, $app-warning-color 0%, $app-secondary-color 100%);
+  border-radius: 20rpx;
 
   .result-label {
     font-size: 24rpx;
@@ -299,7 +295,7 @@ watch(relationChain, () => {
 
   .result-text {
     font-size: 36rpx;
-    font-weight: bold;
+    font-weight: 600;
     color: white;
     line-height: 1.4;
   }
@@ -317,14 +313,14 @@ watch(relationChain, () => {
 
 .result-label {
   font-size: 24rpx;
-  color: #999;
+  color: $app-text-tertiary;
   margin-bottom: 8rpx;
 }
 
 .result-value {
   font-size: 48rpx;
-  font-weight: bold;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  font-weight: 600;
+  background: linear-gradient(135deg, $app-primary-color 0%, $app-primary-dark 100%);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -340,21 +336,21 @@ watch(relationChain, () => {
   gap: 12rpx;
   margin-top: 20rpx;
   padding-top: 20rpx;
-  border-top: 2rpx solid #f0f0f0;
+  border-top: 2rpx solid $app-surface-muted;
 }
 
 .step-item {
   display: flex;
   align-items: center;
-  background: #f5f7fa;
-  border-radius: 8rpx;
+  background: $app-surface-muted;
+  border-radius: $app-radius-sm;
   padding: 10rpx 16rpx;
   gap: 8rpx;
   font-size: 24rpx;
 }
 
 .step-number {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, $app-primary-color 0%, $app-primary-dark 100%);
   color: white;
   width: 32rpx;
   height: 32rpx;
@@ -363,43 +359,29 @@ watch(relationChain, () => {
   align-items: center;
   justify-content: center;
   font-size: 20rpx;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .step-name {
-  color: #333;
+  color: $app-text-primary;
   font-weight: 500;
 }
 
 .step-close {
-  color: #999;
+  color: $app-text-tertiary;
   font-size: 20rpx;
   padding: 0 6rpx;
   margin-left: 4rpx;
 
   &:active {
-    color: #f5576c;
-  }
-}
-
-.reset-btn-inline {
-  margin-left: auto;
-  padding: 10rpx 20rpx;
-  background: linear-gradient(135deg, #f5576c 0%, #ff6b6b 100%);
-  color: white;
-  border-radius: 8rpx;
-  font-size: 22rpx;
-  font-weight: 500;
-
-  &:active {
-    opacity: 0.8;
+    color: $app-secondary-color;
   }
 }
 
 .empty-state {
   text-align: center;
   padding: 20rpx 0;
-  color: #999;
+  color: $app-text-tertiary;
   font-size: 26rpx;
 }
 
@@ -407,7 +389,7 @@ watch(relationChain, () => {
 .button-section {
   margin-top: 24rpx;
   padding-top: 24rpx;
-  border-top: 2rpx solid #f0f0f0;
+  border-top: 2rpx solid $app-surface-muted;
 }
 
 /* 按钮网格 */
@@ -419,18 +401,18 @@ watch(relationChain, () => {
 
 .btn {
   padding: 16rpx 8rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, $app-primary-color 0%, $app-primary-dark 100%);
   color: white;
-  border-radius: 12rpx;
+  border-radius: $app-radius-md;
   text-align: center;
   font-size: 24rpx;
   font-weight: 500;
   transition: all 0.2s;
-  box-shadow: 0 2rpx 8rpx rgba(102, 126, 234, 0.25);
+  box-shadow: 0 2rpx 8rpx rgba(0, 122, 255, 0.2);
 
   &:active {
     transform: scale(0.96);
-    box-shadow: 0 1rpx 4rpx rgba(102, 126, 234, 0.2);
+    box-shadow: 0 1rpx 4rpx rgba(0, 122, 255, 0.16);
   }
 }
 
@@ -443,17 +425,17 @@ watch(relationChain, () => {
 
 .example-btn {
   padding: 16rpx 8rpx;
-  background: #f5f7fa;
-  color: #333;
-  border-radius: 12rpx;
+  background: $app-surface-muted;
+  color: $app-text-primary;
+  border-radius: $app-radius-md;
   text-align: center;
   font-size: 24rpx;
   font-weight: 500;
-  border: 2rpx solid #e0e0e0;
+  border: 1rpx solid $app-border;
   transition: all 0.2s;
 
   &:active {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, $app-primary-color 0%, $app-primary-dark 100%);
     color: white;
     border-color: transparent;
     transform: scale(0.96);
@@ -461,31 +443,4 @@ watch(relationChain, () => {
 }
 
 /* 信息卡片 */
-.info-card {
-  background: linear-gradient(135deg, #ffeaa7 0%, #fdcb6e 100%);
-
-  .info-title {
-    font-size: 28rpx;
-    font-weight: bold;
-    color: #2d3436;
-    margin-bottom: 16rpx;
-  }
-
-  .info-content {
-    font-size: 24rpx;
-    color: #2d3436;
-    line-height: 1.8;
-
-    .highlight {
-      font-weight: bold;
-      color: #d63031;
-    }
-
-    .info-item {
-      display: block;
-      margin-top: 8rpx;
-      padding-left: 8rpx;
-    }
-  }
-}
 </style>

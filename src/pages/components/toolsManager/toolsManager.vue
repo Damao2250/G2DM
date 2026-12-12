@@ -1,109 +1,104 @@
 <template>
-  <view class="container">
-    <!-- 页面头部 -->
-    <PageHeader title="🛠️ 工具管理" subtitle="调整菜单显示顺序" />
+  <view class="container" :class="themeClass">
+    <PageHeader title="🛠️ 工具管理" subtitle="调整菜单顺序和显示状态" />
 
-    <!-- 操作栏 -->
-    <view class="operation-bar">
-      <view class="mode-toggle">
-        <view class="toggle-item" :class="{ active: editMode === 'order' }" @click="editMode = 'order'">
-          <text class="toggle-icon">↕️</text>
-          <text class="toggle-label">调整顺序</text>
+    <view class="page-content">
+      <view class="mode-segment">
+        <view
+          class="mode-option"
+          :class="{ active: editMode === 'order' }"
+          @click="editMode = 'order'"
+        >
+          调整顺序
         </view>
-        <view class="toggle-item" :class="{ active: editMode === 'visible' }" @click="editMode = 'visible'">
-          <text class="toggle-icon">👁️</text>
-          <text class="toggle-label">显示/隐藏</text>
+        <view
+          class="mode-option"
+          :class="{ active: editMode === 'visible' }"
+          @click="editMode = 'visible'"
+        >
+          显示/隐藏
         </view>
       </view>
 
-      <view class="quick-actions">
-        <button class="action-btn reset-btn" @click="handleResetOrder">
-          <text class="btn-text">恢复默认</text>
-        </button>
-        <button class="action-btn save-btn" @click="handleSaveOrder" :loading="isSaving">
-          <text class="btn-text">{{ isSaving ? '保存中...' : '保存' }}</text>
-        </button>
-      </view>
-    </view>
-
-    <!-- 工具列表 -->
-    <view class="tools-list">
-      <!-- 调整顺序模式 -->
-      <view v-if="editMode === 'order'" class="order-mode">
-        <view v-for="(tool, index) in tempTools" :key="tool.url" class="tool-card">
-          <view class="tool-content">
-            <text class="tool-icon">{{ tool.icon }}</text>
-            <view class="tool-info">
-              <text class="tool-title">{{ tool.title }}</text>
-            </view>
+      <AppCard padding="none" class="tools-card">
+        <view v-for="(tool, index) in tempTools" :key="tool.url" class="tool-row">
+          <view class="tool-icon" :style="getToolIconStyle(tool)">
+            <wd-icon :name="getToolIconName(tool.title) || 'app'" size="32rpx" color="#ffffff" />
           </view>
 
-          <view class="tool-actions">
-            <button
-              class="move-btn up-btn"
-              @click="moveToolUp(index)"
+          <view class="tool-copy">
+            <text class="tool-title">{{ tool.title }}</text>
+            <text v-if="editMode === 'visible'" class="tool-desc">
+              {{ tool.visible !== false ? '首页显示' : '首页隐藏' }}
+            </text>
+          </view>
+
+          <view v-if="editMode === 'order'" class="tool-actions">
+            <AppButton
+              size="sm"
+              variant="secondary"
+              icon="arrow-up"
+              icon-only
+              label="上移"
               :disabled="index === 0"
-              :class="{ disabled: index === 0 }"
-            >
-              <text>⬆️</text>
-            </button>
-            <button
-              class="move-btn down-btn"
-              @click="moveToolDown(index)"
+              @click="moveToolUp(index)"
+            />
+            <AppButton
+              size="sm"
+              variant="secondary"
+              icon="arrow-down"
+              icon-only
+              label="下移"
               :disabled="index === tempTools.length - 1"
-              :class="{ disabled: index === tempTools.length - 1 }"
-            >
-              <text>⬇️</text>
-            </button>
+              @click="moveToolDown(index)"
+            />
           </view>
+
+          <switch
+            v-else
+            :checked="tool.visible !== false"
+            color="var(--app-primary)"
+            @change="toggleToolVisibility(index)"
+          />
         </view>
+      </AppCard>
+
+      <view v-if="editMode === 'visible'" class="visible-info">
+        当前显示 {{ visibleCount }} / {{ tempTools.length }} 个工具
       </view>
 
-      <!-- 显示/隐藏模式 -->
-      <view v-else class="visible-mode">
-        <view v-for="(tool, index) in tempTools" :key="tool.url" class="tool-card">
-          <view class="tool-content">
-            <text class="tool-icon">{{ tool.icon }}</text>
-            <view class="tool-info">
-              <text class="tool-title">{{ tool.title }}</text>
-            </view>
-          </view>
-
-          <view class="toggle-switch" @click="toggleToolVisibility(index)">
-            <view class="switch-bg" :class="{ active: tool.visible !== false }">
-              <view class="switch-dot"></view>
-            </view>
-            <text class="switch-label">{{ tool.visible !== false ? '显示' : '隐藏' }}</text>
-          </view>
-        </view>
-
-        <view class="visible-info">
-          <text class="info-text">当前显示工具数：{{ visibleCount }}/{{ tempTools.length }}</text>
-        </view>
+      <view class="action-row">
+        <AppButton variant="secondary" size="lg" block @click="handleResetOrder">
+          恢复默认
+        </AppButton>
+        <AppButton variant="primary" size="lg" block :loading="isSaving" @click="handleSaveOrder">
+          保存
+        </AppButton>
       </view>
+
+      <AppCard variant="muted" padding="md" class="tips-card">
+        <view class="tips-title">
+          <wd-icon name="info-circle" size="28rpx" color="var(--app-primary)" />
+          <text>使用说明</text>
+        </view>
+        <text class="tips-item">调整顺序：使用上下按钮改变工具在首页的显示位置</text>
+        <text class="tips-item">显示/隐藏：控制工具是否出现在首页</text>
+        <text class="tips-item">保存后更改会立即应用到首页</text>
+      </AppCard>
     </view>
-
-    <!-- 提示信息 -->
-    <view class="info-section">
-      <view class="info-card">
-        <view class="info-header">
-          <text class="info-icon">💡</text>
-          <text class="info-title">使用说明</text>
-        </view>
-        <view class="info-content">
-          <text class="info-item">调整顺序模式：使用上下按钮改变工具在菜单中的显示位置</text>
-          <text class="info-item">显示/隐藏模式：点击切换开关来显示或隐藏工具</text>
-          <text class="info-item">点击"保存"按钮后，更改将应用到首页菜单</text>
-          <text class="info-item">点击"恢复默认"可将菜单恢复为初始状态</text>
-        </view>
-      </view>
-    </view>
+    <FeedbackHost />
   </view>
 </template>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import { dialog, toast } from '@/utils/feedback'
 import { ref, computed, onMounted } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import { getToolColor } from '@/utils/toolColors'
+import { getToolIconName } from '@/utils/toolIcons'
 import {
   getDefaultToolsList,
   getToolsList,
@@ -113,6 +108,18 @@ import {
   toggleToolVisibility as toggleToolVisibilityUtil,
   type ToolItem
 } from '@/utils/toolsManager'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
+
+const getToolIconStyle = (tool: ToolItem) => {
+  const color = getToolColor(tool.url)
+
+  return {
+    background: color.gradient,
+    boxShadow: color.iconShadow
+  }
+}
 
 const editMode = ref<'order' | 'visible'>('order')
 const tempTools = ref<ToolItem[]>([])
@@ -171,7 +178,7 @@ const handleSaveOrder = async () => {
   isSaving.value = true
   try {
     await saveToolsOrder(tempTools.value)
-    uni.showToast({
+    toast.show({
       title: '保存成功',
       duration: 1500,
       icon: 'success'
@@ -181,8 +188,8 @@ const handleSaveOrder = async () => {
     setTimeout(() => {
       uni.navigateBack()
     }, 1500)
-  } catch (e) {
-    uni.showToast({
+  } catch {
+    toast.show({
       title: '保存失败',
       icon: 'none',
       duration: 1500
@@ -195,167 +202,113 @@ const handleSaveOrder = async () => {
 /**
  * 恢复默认顺序
  */
-const handleResetOrder = () => {
-  uni.showModal({
+const handleResetOrder = async () => {
+  const confirmed = await dialog.confirm({
     title: '恢复默认',
     content: '确定要恢复默认菜单顺序吗？',
     confirmText: '恢复',
-    confirmColor: '#d32f2f',
-    cancelText: '取消',
-    success: async (res) => {
-      if (res.confirm) {
-        try {
-          await resetToolsOrder()
-          await loadTools()
-          uni.showToast({
-            title: '已恢复默认顺序',
-            duration: 1500,
-            icon: 'success'
-          })
-        } catch (e) {
-          uni.showToast({
-            title: '恢复失败',
-            icon: 'none',
-            duration: 1500
-          })
-        }
-      }
-    }
+    confirmColor: '#ff3b30',
+    cancelText: '取消'
   })
+
+  if (!confirmed) {
+    return
+  }
+
+  try {
+    await resetToolsOrder()
+    await loadTools()
+    toast.success('已恢复默认顺序')
+  } catch {
+    toast.error('恢复失败')
+  }
 }
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
   padding: 0 0 40rpx 0;
 }
 
-.operation-bar {
-  padding: 20rpx 30rpx;
-  background: white;
-  border-bottom: 1rpx solid #e5e5e5;
-  margin: 20rpx 0;
+.page-content {
+  padding: 24rpx 32rpx 40rpx;
 }
 
-.mode-toggle {
+.mode-segment {
   display: flex;
-  gap: 20rpx;
-  margin-bottom: 20rpx;
-  background: #f0f2f5;
-  border-radius: 12rpx;
   padding: 6rpx;
+  margin-bottom: 24rpx;
+  background: $app-surface-muted;
+  border-radius: $app-radius-full;
 }
 
-.toggle-item {
+.mode-option {
   flex: 1;
+  height: 64rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8rpx;
-  padding: 12rpx;
-  border-radius: 8rpx;
-  background: transparent;
-  transition: all 0.3s ease;
-  cursor: pointer;
+  border-radius: $app-radius-full;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: $app-text-secondary;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease;
 
   &.active {
-    background: white;
-    box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.1);
+    background: $app-surface;
+    color: $app-text-primary;
+    box-shadow: $app-shadow-hard-sm;
   }
 }
 
-.toggle-icon {
-  font-size: 28rpx;
+.tools-card {
+  overflow: hidden;
 }
 
-.toggle-label {
-  font-size: 26rpx;
-  font-weight: 600;
-  color: #333;
-}
-
-.quick-actions {
-  display: flex;
-  gap: 16rpx;
-}
-
-.action-btn {
-  flex: 1;
-  padding: 16rpx 24rpx;
-  border-radius: 10rpx;
-  font-size: 26rpx;
-  font-weight: 600;
-  border: none;
-  color: white;
-  transition: all 0.3s ease;
-
-  &.reset-btn {
-    background: #666;
-
-    &:active {
-      background: #555;
-    }
-  }
-
-  &.save-btn {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-
-    &:active {
-      opacity: 0.9;
-    }
-  }
-
-  .btn-text {
-    font-size: 26rpx;
-    font-weight: 600;
-  }
-}
-
-.tools-list {
-  padding: 20rpx 20rpx;
-}
-
-.tool-card {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: white;
-  border-radius: 12rpx;
-  padding: 20rpx;
-  margin-bottom: 16rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.08);
-  transition: all 0.3s ease;
-
-  &:active {
-    box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.15);
-  }
-}
-
-.tool-content {
+.tool-row {
   display: flex;
   align-items: center;
-  flex: 1;
   gap: 16rpx;
+  padding: 20rpx 24rpx;
+  border-top: 1rpx solid $app-border;
+
+  &:first-child {
+    border-top: none;
+  }
 }
 
 .tool-icon {
-  font-size: 44rpx;
-  flex-shrink: 0;
+  width: 64rpx;
+  height: 64rpx;
+  flex: 0 0 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18rpx;
 }
 
-.tool-info {
+.tool-copy {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6rpx;
-  flex: 1;
+  gap: 2rpx;
 }
 
 .tool-title {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: #333;
+  font-size: 28rpx;
+  color: $app-text-primary;
+}
+
+.tool-desc {
+  font-size: 22rpx;
+  color: $app-text-secondary;
 }
 
 .tool-actions {
@@ -363,117 +316,37 @@ const handleResetOrder = () => {
   gap: 8rpx;
 }
 
-.move-btn {
-  width: 60rpx;
-  height: 60rpx;
-  border-radius: 8rpx;
-  border: none;
-  background: #f0f2f5;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28rpx;
-  transition: all 0.3s ease;
-
-  &:active:not(.disabled) {
-    background: #e0e2e5;
-    transform: scale(0.95);
-  }
-
-  &.disabled {
-    opacity: 0.3;
-    cursor: not-allowed;
-  }
-}
-
-.toggle-switch {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  cursor: pointer;
-}
-
-.switch-bg {
-  width: 56rpx;
-  height: 32rpx;
-  border-radius: 16rpx;
-  background: #e0e0e0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 2rpx;
-  transition: all 0.3s ease;
-
-  &.active {
-    background: #667eea;
-    justify-content: flex-end;
-  }
-}
-
-.switch-dot {
-  width: 28rpx;
-  height: 28rpx;
-  border-radius: 50%;
-  background: white;
-  transition: all 0.3s ease;
-}
-
-.switch-label {
-  font-size: 24rpx;
-  color: #666;
-  min-width: 40rpx;
-}
-
 .visible-info {
+  margin-top: 16rpx;
   text-align: center;
-  padding: 20rpx;
-  margin-top: 20rpx;
+  font-size: 22rpx;
+  color: $app-text-secondary;
 }
 
-.info-text {
-  font-size: 24rpx;
-  color: #666;
+.action-row {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 24rpx;
 }
 
-.info-section {
-  padding: 20rpx;
+.tips-card {
+  margin-top: 24rpx;
 }
 
-.info-card {
-  background: white;
-  border-radius: 12rpx;
-  padding: 20rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.08);
-}
-
-.info-header {
+.tips-title {
   display: flex;
   align-items: center;
   gap: 8rpx;
-  margin-bottom: 16rpx;
-  padding-bottom: 12rpx;
-  border-bottom: 2rpx solid #f0f0f0;
-}
-
-.info-icon {
-  font-size: 28rpx;
-}
-
-.info-title {
-  font-size: 28rpx;
+  margin-bottom: 12rpx;
+  font-size: 26rpx;
   font-weight: 600;
-  color: #333;
+  color: $app-text-primary;
 }
 
-.info-content {
-  display: flex;
-  flex-direction: column;
-  gap: 10rpx;
-}
-
-.info-item {
-  font-size: 24rpx;
-  color: #666;
-  line-height: 1.6;
+.tips-item {
+  display: block;
+  font-size: 22rpx;
+  line-height: 1.7;
+  color: $app-text-secondary;
 }
 </style>

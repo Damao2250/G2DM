@@ -1,0 +1,17 @@
+[
+  {
+    "name": "H5 JS",
+    "path": "dist/build/h5/assets/*.js",
+    "limit": "1.2 MB"
+  },
+  {
+    "name": "H5 CSS",
+    "path": "dist/build/h5/assets/*.css",
+    "limit": "900 KB"
+  },
+  {
+    "name": "MP common",
+    "path": "dist/build/mp-weixin/common/*.js",
+    "limit": "300 KB"
+  }
+]

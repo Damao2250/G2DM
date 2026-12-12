@@ -1,5 +1,5 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <!-- 页面头部 -->
     <PageHeader title="📅 幸运日" subtitle="快速查看和计算重要日期" />
 
@@ -8,30 +8,41 @@
       <!-- 添加新纪念日 -->
       <view class="add-section">
         <view class="section-title">添加新幸运日</view>
-        <view class="input-card">
+        <AppCard padding="lg">
           <view class="input-item">
-            <input 
-              v-model="newEvent.title" 
-              type="text" 
+            <AppInput
+              v-model="newEvent.title"
               placeholder="幸运日名称 (如: 生日、纪念日)"
-              class="input-field"
+              clearable
             />
           </view>
 
           <view class="input-item">
             <picker mode="date" @change="onDateChange">
               <view class="date-picker">
-                <text>{{ newEvent.date || '请选择日期' }}</text>
-                <text class="picker-arrow">▼</text>
+                <view class="date-picker-row">
+                  <text>{{ newEvent.date || '请选择日期' }}</text>
+                  <text class="picker-arrow">▼</text>
+                </view>
+                <text v-if="newEvent.date" class="date-picker-lunar"
+                  >农历 {{ getLunarText(newEvent.date) }}</text
+                >
               </view>
             </picker>
           </view>
 
-          <button class="add-btn" @click="addEvent" :disabled="!newEvent.title || !newEvent.date">
-            <text class="btn-icon">➕</text>
-            <text class="btn-text">添加</text>
-          </button>
-        </view>
+          <AppButton
+            class="submit-btn"
+            variant="primary"
+            size="lg"
+            block
+            icon="add"
+            :disabled="!newEvent.title || !newEvent.date"
+            @click="addEvent"
+          >
+            添加
+          </AppButton>
+        </AppCard>
       </view>
 
       <!-- 快捷选项 -->
@@ -59,24 +70,41 @@
 
       <!-- 幸运日列表 -->
       <view class="events-section">
-        <view class="section-title">{{ events.length > 0 ? '我的幸运日' : '暂无幸运日' }}</view>
-        
-        <view v-for="(event, index) in events" :key="index" class="event-card" :style="{ '--progress': event.progressPercent / 100 }">
+        <view class="events-header">
+          <view class="section-title">{{ events.length > 0 ? '我的幸运日' : '暂无幸运日' }}</view>
+          <view
+            class="lunar-toggle"
+            role="switch"
+            aria-label="显示农历"
+            :aria-checked="showLunar"
+            @click="toggleLunar"
+          >
+            <text class="lunar-toggle-label">农历</text>
+            <view class="mini-switch" :class="{ active: showLunar }">
+              <view class="mini-switch-dot"></view>
+            </view>
+          </view>
+        </view>
+
+        <view v-for="(event, index) in events" :key="index" class="event-card">
           <!-- 删除按钮 -->
           <view class="delete-btn" @click="deleteEvent(index)">
             <text>✕</text>
           </view>
-          
+
           <!-- 主内容区 -->
           <view class="event-main">
-
             <!-- 事件信息 -->
             <view class="event-info">
-              <text class="event-title">{{ event.title }}<text class="event-date">（{{ event.date }}）</text>
-              <!-- 编辑按钮 -->
-              <text class="edit-btn" @click="startEdit(index)">✏️</text>
-              </text>
-              
+              <text class="event-title"
+                >{{ event.title
+                }}<text class="event-date"
+                  >（{{ event.date
+                  }}<text v-if="showLunar"> · 农历 {{ getLunarText(event.date) }}</text
+                  >）</text
+                ><text class="edit-btn" @click="startEdit(index)">✏️</text></text
+              >
+
               <view class="event-details">
                 <view v-if="event.daysUntil >= 0" class="detail-item">
                   <text class="detail-label">距今</text>
@@ -88,7 +116,11 @@
                 </view>
                 <view class="detail-item">
                   <text class="detail-label">年/月/日</text>
-                  <text class="detail-value">{{ event.yearsPassed }}年{{ event.monthsPassed }}月{{ event.daysInMonth }}天</text>
+                  <text class="detail-value"
+                    >{{ event.yearsPassed }}年{{ event.monthsPassed }}月{{
+                      event.daysInMonth
+                    }}天</text
+                  >
                 </view>
               </view>
             </view>
@@ -119,13 +151,13 @@
     <view v-if="editingIndex !== null" class="modal-overlay" @click="cancelEdit">
       <view class="modal-content" @click.stop>
         <view class="modal-title">编辑幸运日</view>
-        
+
         <view class="modal-body">
           <view class="modal-input-item">
             <text class="modal-label">名称</text>
-            <input 
-              v-model="editingEvent.title" 
-              type="text" 
+            <input
+              v-model="editingEvent.title"
+              type="text"
               placeholder="幸运日名称"
               class="modal-input"
             />
@@ -133,10 +165,19 @@
 
           <view class="modal-input-item">
             <text class="modal-label">日期</text>
-            <picker mode="date" :value="editingEvent.date" @change="(e: any) => editingEvent.date = e.detail.value">
+            <picker
+              mode="date"
+              :value="editingEvent.date"
+              @change="(e: any) => (editingEvent.date = e.detail.value)"
+            >
               <view class="modal-date-picker">
-                <text>{{ editingEvent.date || '请选择日期' }}</text>
-                <text class="picker-arrow">▼</text>
+                <view class="date-picker-row">
+                  <text>{{ editingEvent.date || '请选择日期' }}</text>
+                  <text class="picker-arrow">▼</text>
+                </view>
+                <text v-if="editingEvent.date" class="date-picker-lunar"
+                  >农历 {{ getLunarText(editingEvent.date) }}</text
+                >
               </view>
             </picker>
           </view>
@@ -148,6 +189,7 @@
         </view>
       </view>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
@@ -164,374 +206,39 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
 import PageHeader from '@/components/PageHeader.vue'
-import dayjs from 'dayjs'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import AppInput from '@/components/ui/AppInput.vue'
+import { getLunarText } from '@/utils/lunar'
+import { useCountdown } from './useCountdown'
 
-interface Event {
-  title: string
-  date: string
-  daysUntil: number
-  yearsPassed: number
-  monthsPassed: number
-  daysInMonth: number
-  progressPercent: number
-}
-
-const events = ref<Event[]>([])
-
-const newEvent = ref({
-  title: '',
-  date: ''
-})
-
-const editingIndex = ref<number | null>(null)
-const editingEvent = ref({
-  title: '',
-  date: ''
-})
-
-const STORAGE_KEY = 'countdown_events'
-
-onMounted(() => {
-  loadEvents()
-})
-
-/**
- * 从本地存储加载事件
- */
-const loadEvents = async () => {
-  try {
-    const res = await uni.getStorage({
-      key: STORAGE_KEY
-    })
-    events.value = res.data || []
-    updateAllEvents()
-  } catch (e) {
-    // 首次使用，无数据
-    events.value = []
-  }
-}
-
-/**
- * 保存事件到本地存储
- */
-const saveEvents = async () => {
-  try {
-    await uni.setStorage({
-      key: STORAGE_KEY,
-      data: events.value
-    })
-  } catch (e) {
-    uni.showToast({
-      title: '保存失败',
-      icon: 'none'
-    })
-  }
-}
-
-/**
- * 计算日期差异
- */
-const calculateDays = (dateString: string) => {
-  const targetDate = dayjs(dateString).startOf('day')
-  const today = dayjs().startOf('day')
-  return targetDate.diff(today, 'day')
-}
-
-/**
- * 计算年份差异
- */
-const calculateYears = (dateString: string) => {
-  const targetDate = dayjs(dateString).startOf('day')
-  const today = dayjs().startOf('day')
-  
-  const isFuture = targetDate.isAfter(today)
-  const [start, end] = isFuture ? [today, targetDate] : [targetDate, today]
-  
-  return end.diff(start, 'year')
-}
-
-/**
- * 计算月份差异（不包括整年的月份）
- */
-const calculateMonths = (dateString: string) => {
-  const targetDate = dayjs(dateString).startOf('day')
-  const today = dayjs().startOf('day')
-  
-  const isFuture = targetDate.isAfter(today)
-  const [start, end] = isFuture ? [today, targetDate] : [targetDate, today]
-  
-  // 计算总月数，然后减去整年的月数
-  const totalMonths = end.diff(start, 'month')
-  const years = end.diff(start, 'year')
-  
-  return totalMonths - (years * 12)
-}
-
-/**
- * 计算月内天数（不包括整月的天数）
- */
-const calculateDaysInMonth = (dateString: string) => {
-  const targetDate = dayjs(dateString).startOf('day')
-  const today = dayjs().startOf('day')
-  
-  const isFuture = targetDate.isAfter(today)
-  const [start, end] = isFuture ? [today, targetDate] : [targetDate, today]
-  
-  // 计算扣除整年整月后的剩余天数
-  const years = end.diff(start, 'year')
-  const months = end.diff(start.add(years, 'year'), 'month')
-  const daysInMonths = end.diff(start.add(years, 'year').add(months, 'month'), 'day')
-  
-  return daysInMonths
-}
-
-/**
- * 计算进度百分比
- */
-const calculateProgress = (dateString: string) => {
-  const targetDate = dayjs(dateString).startOf('day')
-  const today = dayjs().startOf('day')
-  
-  // 找到这一年或去年的纪念日
-  let startDate = dayjs().year(today.year()).month(targetDate.month()).date(targetDate.date()).startOf('day')
-  let endDate = startDate.add(1, 'year')
-  
-  if (today.isAfter(startDate)) {
-    startDate = endDate
-    endDate = startDate.add(1, 'year')
-  }
-  
-  const totalDays = endDate.diff(startDate, 'day')
-  const passedDays = today.diff(startDate, 'day')
-  
-  return Math.min(100, Math.max(0, (passedDays / totalDays) * 100))
-}
-
-/**
- * 更新所有事件的计算字段
- */
-const updateAllEvents = () => {
-  events.value = events.value.map(event => ({
-    ...event,
-    daysUntil: calculateDays(event.date),
-    yearsPassed: calculateYears(event.date),
-    monthsPassed: calculateMonths(event.date),
-    daysInMonth: calculateDaysInMonth(event.date),
-    progressPercent: calculateProgress(event.date)
-  }))
-}
-
-/**
- * 日期选择器变化
- */
-const onDateChange = (e: any) => {
-  newEvent.value.date = e.detail.value
-}
-
-/**
- * 添加新事件
- */
-const addEvent = async () => {
-  const title = newEvent.value.title.trim()
-  
-  if (!title) {
-    uni.showToast({
-      title: '请输入幸运日名称',
-      icon: 'none'
-    })
-    return
-  }
-  
-  if (title.length > 20) {
-    uni.showToast({
-      title: '名称最多20个字符',
-      icon: 'none'
-    })
-    return
-  }
-  
-  if (!newEvent.value.date) {
-    uni.showToast({
-      title: '请选择日期',
-      icon: 'none'
-    })
-    return
-  }
-
-  const daysUntil = calculateDays(newEvent.value.date)
-  
-  events.value.push({
-    title,
-    date: newEvent.value.date,
-    daysUntil,
-    yearsPassed: calculateYears(newEvent.value.date),
-    monthsPassed: calculateMonths(newEvent.value.date),
-    daysInMonth: calculateDaysInMonth(newEvent.value.date),
-    progressPercent: calculateProgress(newEvent.value.date)
-  })
-
-  // 按daysUntil排序：未来的从近到远，过去的从远到近
-  events.value.sort((a, b) => {
-    if (a.daysUntil >= 0 && b.daysUntil >= 0) {
-      return a.daysUntil - b.daysUntil
-    } else if (a.daysUntil < 0 && b.daysUntil < 0) {
-      return b.daysUntil - a.daysUntil
-    } else {
-      return a.daysUntil >= 0 ? -1 : 1
-    }
-  })
-
-  await saveEvents()
-
-  uni.showToast({
-    title: '已添加',
-    duration: 1000
-  })
-
-  newEvent.value = { title: '', date: '' }
-}
-
-/**
- * 快捷添加
- */
-const addQuickEvent = (title: string) => {
-  newEvent.value.title = title
-  // 打开日期选择器
-  uni.showToast({
-    title: `已填入"${title}"，请选择日期`,
-    icon: 'none'
-  })
-}
-
-/**
- * 开始编辑事件
- */
-const startEdit = (index: number) => {
-  editingIndex.value = index
-  editingEvent.value = {
-    title: events.value[index].title,
-    date: events.value[index].date
-  }
-}
-
-/**
- * 保存编辑
- */
-const saveEdit = async () => {
-  if (!editingEvent.value.title.trim()) {
-    uni.showToast({
-      title: '请输入幸运日名称',
-      icon: 'none'
-    })
-    return
-  }
-  
-  if (editingEvent.value.title.length > 20) {
-    uni.showToast({
-      title: '名称最多20个字符',
-      icon: 'none'
-    })
-    return
-  }
-  
-  if (!editingEvent.value.date) {
-    uni.showToast({
-      title: '请选择日期',
-      icon: 'none'
-    })
-    return
-  }
-
-  if (editingIndex.value !== null) {
-    const index = editingIndex.value
-    events.value[index].title = editingEvent.value.title.trim()
-    events.value[index].date = editingEvent.value.date
-    events.value[index].daysUntil = calculateDays(editingEvent.value.date)
-    events.value[index].yearsPassed = calculateYears(editingEvent.value.date)
-    events.value[index].monthsPassed = calculateMonths(editingEvent.value.date)
-    events.value[index].daysInMonth = calculateDaysInMonth(editingEvent.value.date)
-    events.value[index].progressPercent = calculateProgress(editingEvent.value.date)
-
-    // 编辑后重新排序
-    events.value.sort((a, b) => {
-      if (a.daysUntil >= 0 && b.daysUntil >= 0) {
-        return a.daysUntil - b.daysUntil
-      } else if (a.daysUntil < 0 && b.daysUntil < 0) {
-        return b.daysUntil - a.daysUntil
-      } else {
-        return a.daysUntil >= 0 ? -1 : 1
-      }
-    })
-
-    await saveEvents()
-    
-    uni.showToast({
-      title: '已保存',
-      duration: 1000
-    })
-    
-    editingIndex.value = null
-    editingEvent.value = { title: '', date: '' }
-  }
-}
-
-/**
- * 取消编辑
- */
-const cancelEdit = () => {
-  editingIndex.value = null
-  editingEvent.value = { title: '', date: '' }
-}
-
-/**
- * 删除事件
- */
-const deleteEvent = async (index: number) => {
-  uni.showModal({
-    title: '删除确认',
-    content: `确定要删除"${events.value[index].title}"吗?`,
-    success: async (res) => {
-      if (res.confirm) {
-        events.value.splice(index, 1)
-        await saveEvents()
-        uni.showToast({
-          title: '已删除',
-          duration: 1000
-        })
-      }
-    }
-  })
-}
-
-/**
- * 清空全部
- */
-const clearAll = () => {
-  uni.showModal({
-    title: '清空确认',
-    content: '确定要删除所有纪念日吗?',
-    confirmText: '清空',
-    confirmColor: '#d32f2f',
-    success: async (res) => {
-      if (res.confirm) {
-        events.value = []
-        await saveEvents()
-        uni.showToast({
-          title: '已清空',
-          duration: 1000
-        })
-      }
-    }
-  })
-}
+const {
+  themeClass,
+  events,
+  newEvent,
+  editingEvent,
+  editingIndex,
+  showLunar,
+  toggleLunar,
+  addEvent,
+  addQuickEvent,
+  saveEdit,
+  cancelEdit,
+  startEdit,
+  deleteEvent,
+  clearAll,
+  onDateChange
+} = useCountdown()
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
   padding: 0 0 40rpx 0;
 }
 
@@ -542,8 +249,8 @@ const clearAll = () => {
 /* 段落标题 */
 .section-title {
   font-size: 32rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
   margin-bottom: 20rpx;
   margin-left: 10rpx;
 }
@@ -551,13 +258,6 @@ const clearAll = () => {
 /* 添加区域 */
 .add-section {
   margin-bottom: 30rpx;
-}
-
-.input-card {
-  background: white;
-  border-radius: 16rpx;
-  padding: 24rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
 }
 
 .input-item {
@@ -568,77 +268,37 @@ const clearAll = () => {
   }
 }
 
-.input-label {
-  display: block;
-  font-size: 28rpx;
-  color: #666;
-  font-weight: 500;
-  margin-bottom: 12rpx;
-}
-
-.input-field {
-  width: 100%;
-  padding: 12rpx 14rpx;
-  font-size: 28rpx;
-  border: 2rpx solid #e0e0e0;
-  border-radius: 8rpx;
-  background: #fafafa;
-  height: 56rpx;
-
-  &:focus {
-    border-color: #667eea;
-    background: white;
-  }
-}
-
 .date-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+  min-height: 88rpx;
+  padding: 12rpx 24rpx;
+  border: 2rpx solid transparent;
+  border-radius: $app-radius-md;
+  background: $app-surface-muted;
+  font-size: 28rpx;
+  color: $app-text-primary;
+}
+
+.date-picker-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12rpx 14rpx;
-  border: 2rpx solid #e0e0e0;
-  border-radius: 8rpx;
-  background: #fafafa;
-  height: 56rpx;
-  font-size: 28rpx;
-  color: #333;
+}
+
+.date-picker-lunar {
+  font-size: 22rpx;
+  color: $app-text-secondary;
 }
 
 .picker-arrow {
   font-size: 20rpx;
-  color: #999;
+  color: $app-text-tertiary;
 }
 
-.add-btn {
-  width: 100%;
-  height: 80rpx;
+.submit-btn {
   margin-top: 20rpx;
-  border: none;
-  border-radius: 12rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  font-size: 30rpx;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8rpx;
-
-  &:disabled {
-    opacity: 0.5;
-  }
-
-  .btn-text {
-    color: #fff;
-  }
-}
-
-.btn-icon {
-  font-size: 32rpx;
-}
-
-.btn-text {
-  font-size: 28rpx;
 }
 
 /* 事件列表 */
@@ -651,25 +311,13 @@ const clearAll = () => {
 }
 
 .event-card {
-  background: white;
-  border-radius: 16rpx;
+  background: $app-surface;
+  border-radius: 20rpx;
   padding: 20rpx;
   margin-bottom: 16rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
   position: relative;
   overflow: hidden;
-}
-
-.event-card::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 4rpx;
-  background: linear-gradient(90deg, #667eea, #764ba2);
-  transform: scaleX(var(--progress, 0.5));
-  transform-origin: left;
 }
 
 .event-main {
@@ -686,15 +334,15 @@ const clearAll = () => {
   width: 40rpx;
   height: 40rpx;
   border-radius: 50%;
-  background: #f5f5f5;
+  background: $app-bg-primary;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 24rpx;
-  color: #999;
+  color: $app-text-tertiary;
 
   &:active {
-    background: #efefef;
+    background: $app-surface-muted;
   }
 }
 
@@ -705,37 +353,8 @@ const clearAll = () => {
   line-height: 40rpx;
   text-align: center;
   font-size: 24rpx;
-  color: #667eea;
+  color: $app-primary-color;
   margin-left: 12rpx;
-}
-
-.days-display {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 60rpx;
-  padding: 12rpx;
-  background: linear-gradient(135deg, #667eea15, #764ba215);
-  border-radius: 12rpx;
-}
-
-.days-number {
-  font-size: 32rpx;
-  font-weight: bold;
-  color: #667eea;
-  line-height: 1;
-}
-
-.days-label {
-  font-size: 20rpx;
-  color: #999;
-  margin-top: 4rpx;
-
-  &.today {
-    color: #ff6b6b;
-    font-weight: 600;
-  }
 }
 
 .event-info {
@@ -749,12 +368,12 @@ const clearAll = () => {
 .event-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #333;
+  color: $app-text-primary;
 }
 
 .event-date {
   font-size: 24rpx;
-  color: #999;
+  color: $app-text-tertiary;
 }
 
 .event-details {
@@ -772,24 +391,20 @@ const clearAll = () => {
   gap: 6rpx;
   min-height: 72rpx;
   padding: 12rpx 8rpx;
-  background: #f5f7fa;
+  background: $app-bg-primary;
   border-radius: 8rpx;
   font-size: 22rpx;
 }
 
 .detail-label {
-  color: #999;
+  color: $app-text-tertiary;
   font-size: 20rpx;
 }
 
 .detail-value {
-  color: #667eea;
+  color: $app-primary-color;
   font-weight: 600;
   font-size: 24rpx;
-}
-
-.progress-bar {
-  display: none;
 }
 
 /* 快捷按钮 */
@@ -807,9 +422,9 @@ const clearAll = () => {
 .quick-btn {
   flex: 0 0 calc(25% - 6rpx);
   height: 160rpx;
-  background: white;
-  border: 2rpx solid #e0e0e0;
-  border-radius: 16rpx;
+  background: $app-surface;
+  border: 1rpx solid rgba(60, 60, 67, 0.12);
+  border-radius: 20rpx;
   padding: 16rpx 8rpx;
   display: flex;
   flex-direction: column;
@@ -819,9 +434,9 @@ const clearAll = () => {
   transition: all 0.2s ease;
 
   &:active {
-    background: #f9f9f9;
-    border-color: #667eea;
-    box-shadow: 0 4rpx 12rpx rgba(102, 126, 234, 0.15);
+    background: $app-surface-muted;
+    border-color: $app-primary-color;
+    box-shadow: 0 4rpx 12rpx rgba(47, 93, 80, 0.15);
   }
 }
 
@@ -836,7 +451,7 @@ const clearAll = () => {
 
 .quick-text {
   font-size: 24rpx;
-  color: #333;
+  color: $app-text-primary;
   font-weight: 500;
   text-align: center;
   line-height: 1.2;
@@ -853,9 +468,9 @@ const clearAll = () => {
   width: 100%;
   height: 80rpx;
   border: none;
-  border-radius: 12rpx;
-  background: #f5f5f5;
-  color: #999;
+  border-radius: 20rpx;
+  background: $app-bg-primary;
+  color: $app-text-tertiary;
   font-size: 28rpx;
   display: flex;
   align-items: center;
@@ -865,17 +480,17 @@ const clearAll = () => {
 
 /* 提示 */
 .tips-section {
-  background: white;
-  border-radius: 16rpx;
+  background: $app-surface;
+  border-radius: 20rpx;
   padding: 24rpx;
-  border-left: 4rpx solid #667eea;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+  border-left: 4rpx solid $app-primary-color;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
 }
 
 .tips-title {
   font-size: 28rpx;
   font-weight: 600;
-  color: #333;
+  color: $app-text-primary;
   margin-bottom: 16rpx;
 }
 
@@ -888,7 +503,7 @@ const clearAll = () => {
 .tip-item {
   font-size: 24rpx;
   line-height: 1.6;
-  color: #666;
+  color: $app-text-secondary;
 }
 
 /* 编辑对话框 */
@@ -902,12 +517,12 @@ const clearAll = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 100;
 }
 
 .modal-content {
-  background: white;
-  border-radius: 16rpx;
+  background: $app-surface;
+  border-radius: 20rpx;
   padding: 32rpx;
   width: 90%;
   max-width: 600rpx;
@@ -917,7 +532,7 @@ const clearAll = () => {
 .modal-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #333;
+  color: $app-text-primary;
   margin-bottom: 24rpx;
   text-align: center;
 }
@@ -937,7 +552,7 @@ const clearAll = () => {
 .modal-label {
   display: block;
   font-size: 26rpx;
-  color: #666;
+  color: $app-text-secondary;
   font-weight: 500;
   margin-bottom: 10rpx;
 }
@@ -946,28 +561,27 @@ const clearAll = () => {
   width: 100%;
   padding: 12rpx 14rpx;
   font-size: 28rpx;
-  border: 2rpx solid #e0e0e0;
+  border: 1rpx solid rgba(60, 60, 67, 0.12);
   border-radius: 8rpx;
-  background: #fafafa;
+  background: $app-bg-primary;
   height: 56rpx;
 
   &:focus {
-    border-color: #667eea;
-    background: white;
+    border-color: $app-primary-color;
+    background: $app-surface;
   }
 }
 
 .modal-date-picker {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 4rpx;
   padding: 12rpx 14rpx;
-  border: 2rpx solid #e0e0e0;
+  border: 1rpx solid rgba(60, 60, 67, 0.12);
   border-radius: 8rpx;
-  background: #fafafa;
-  height: 56rpx;
+  background: $app-bg-primary;
   font-size: 28rpx;
-  color: #333;
+  color: $app-text-primary;
 }
 
 .modal-actions {
@@ -988,12 +602,63 @@ const clearAll = () => {
 }
 
 .cancel-btn {
-  background: #f5f5f5;
-  color: #666;
+  background: $app-bg-primary;
+  color: $app-text-secondary;
 }
 
 .confirm-btn {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, $app-primary-color 0%, $app-primary-dark 100%);
   color: white;
+}
+
+.events-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+}
+
+.events-header .section-title {
+  margin-bottom: 0;
+  margin-left: 0;
+}
+
+.lunar-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.lunar-toggle-label {
+  font-size: 22rpx;
+  color: rgba(60, 60, 67, 0.6);
+}
+
+.mini-switch {
+  width: 64rpx;
+  height: 36rpx;
+  padding: 3rpx;
+  border-radius: 999rpx;
+  background: rgba(120, 120, 128, 0.16);
+  display: flex;
+  align-items: center;
+  transition: background 0.2s ease;
+
+  &.active {
+    background: $app-primary-color;
+  }
+}
+
+.mini-switch-dot {
+  width: 30rpx;
+  height: 30rpx;
+  border-radius: 50%;
+  background: $app-surface;
+  box-shadow: 0 2rpx 4rpx rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s ease;
+
+  .mini-switch.active & {
+    transform: translateX(28rpx);
+  }
 }
 </style>

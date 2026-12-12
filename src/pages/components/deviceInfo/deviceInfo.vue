@@ -1,5 +1,5 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <!-- 页面头部 -->
     <PageHeader title="📱 设备信息" subtitle="查看当前设备详细信息" />
 
@@ -9,14 +9,14 @@
       <view class="highlight-card">
         <view class="highlight-item">
           <text class="highlight-label">系统</text>
-          <text class="highlight-value">{{
-            deviceInfo.platform === 'ios' ? 'iOS' : 'Android'
-            }}</text>
+          <text class="highlight-value">{{ deviceInfo.platformLabel }}</text>
         </view>
         <view class="highlight-divider"></view>
         <view class="highlight-item">
           <text class="highlight-label">屏幕</text>
-          <text class="highlight-value">{{ deviceInfo.screenWidth }}×{{ deviceInfo.screenHeight }}</text>
+          <text class="highlight-value"
+            >{{ deviceInfo.screenWidth }}×{{ deviceInfo.screenHeight }}</text
+          >
         </view>
         <view class="highlight-divider"></view>
         <view class="highlight-item">
@@ -33,7 +33,7 @@
         </view>
         <view class="info-item">
           <text class="info-label">操作系统</text>
-          <text class="info-value">{{ deviceInfo.platform === 'ios' ? 'iOS' : 'Android' }}</text>
+          <text class="info-value">{{ deviceInfo.platformLabel }}</text>
         </view>
         <view class="info-item">
           <text class="info-label">系统版本</text>
@@ -101,7 +101,7 @@
         </view>
         <view class="info-item">
           <text class="info-label">App版本</text>
-          <text class="info-value">{{ deviceInfo.appVersion || '1.0.0' }}</text>
+          <text class="info-value">{{ deviceInfo.appVersion }}</text>
         </view>
       </view>
 
@@ -119,7 +119,7 @@
           <text class="info-label">屏幕方向</text>
           <text class="info-value">{{
             deviceInfo.screenHeight > deviceInfo.screenWidth ? '竖屏' : '横屏'
-            }}</text>
+          }}</text>
         </view>
         <view class="info-item">
           <text class="info-label">刘海屏</text>
@@ -133,12 +133,12 @@
 
       <!-- 复制按钮 -->
       <view class="action-section">
-        <button class="copy-btn" @click="copyDeviceInfo">
-          <text class="btn-icon">📋</text>
-          <text class="btn-text">复制所有信息</text>
-        </button>
+        <AppButton variant="primary" size="lg" block icon="file" @click="copyDeviceInfo">
+          复制所有信息
+        </AppButton>
       </view>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
@@ -154,12 +154,19 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
 import { reactive } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import { copyText } from '@/utils/clipboard'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 interface DeviceInfoType {
   platform: string
+  platformLabel: string
   system: string
   brand: string
   model: string
@@ -172,7 +179,7 @@ interface DeviceInfoType {
   appVersion: string
   language: string
   statusBarHeight: number
-  safeArea?: any
+  safeArea?: UniNamespace.SafeArea
   screenPixelWidth: number
   screenPixelHeight: number
   totalPixels: string
@@ -180,6 +187,7 @@ interface DeviceInfoType {
 
 const deviceInfo = reactive<DeviceInfoType>({
   platform: '',
+  platformLabel: '',
   system: '',
   brand: '',
   model: '',
@@ -189,7 +197,7 @@ const deviceInfo = reactive<DeviceInfoType>({
   windowHeight: 0,
   devicePixelRatio: 0,
   appName: 'DM工具箱',
-  appVersion: '1.0.0',
+  appVersion: __APP_VERSION__,
   language: '',
   statusBarHeight: 0,
   screenPixelWidth: 0,
@@ -201,25 +209,47 @@ onLoad(() => {
   loadDeviceInfo()
 })
 
+const getPlatformLabel = (platform: string) => {
+  const labelMap: Record<string, string> = {
+    ios: 'iOS',
+    android: 'Android',
+    devtools: '开发者工具',
+    windows: 'Windows',
+    mac: 'macOS',
+    linux: 'Linux',
+    h5: 'H5',
+    web: 'H5',
+    app: 'App',
+    'mp-weixin': '微信小程序',
+    'mp-alipay': '支付宝小程序',
+    'mp-baidu': '百度小程序',
+    'mp-toutiao': '抖音小程序'
+  }
+
+  return labelMap[platform] || platform || '未知平台'
+}
+
 const loadDeviceInfo = () => {
   uni.getSystemInfo({
-    success: (res: any) => {
+    success: (res: UniNamespace.GetSystemInfoResult) => {
       const pixelWidth = res.screenWidth * res.devicePixelRatio
       const pixelHeight = res.screenHeight * res.devicePixelRatio
       const totalPixels = pixelWidth * pixelHeight
-      
+
       Object.assign(deviceInfo, {
         platform: res.platform,
-        system: res.system,
+        platformLabel: getPlatformLabel(res.platform),
+        system: res.system || '未知',
         brand: res.brand || '未知',
-        model: res.model,
+        model: res.model || '未知',
         screenWidth: res.screenWidth,
         screenHeight: res.screenHeight,
         windowWidth: res.windowWidth,
         windowHeight: res.windowHeight,
         devicePixelRatio: res.devicePixelRatio,
+        appVersion: __APP_VERSION__,
         language: res.language,
-        statusBarHeight: res.statusBarHeight,
+        statusBarHeight: res.statusBarHeight || 0,
         safeArea: res.safeArea,
         screenPixelWidth: Math.round(pixelWidth),
         screenPixelHeight: Math.round(pixelHeight),
@@ -234,7 +264,7 @@ const copyDeviceInfo = () => {
 设备信息详情：
 
 【系统信息】
-操作系统: ${deviceInfo.platform === 'ios' ? 'iOS' : 'Android'}
+操作系统: ${deviceInfo.platformLabel}
 系统版本: ${deviceInfo.system}
 设备品牌: ${deviceInfo.brand}
 设备型号: ${deviceInfo.model}
@@ -260,16 +290,7 @@ App版本: ${deviceInfo.appVersion}
 状态栏高度: ${deviceInfo.statusBarHeight}px
   `.trim()
 
-  uni.setClipboardData({
-    data: info,
-    success: () => {
-      uni.showToast({
-        title: '已复制到剪贴板',
-        icon: 'success',
-        duration: 2000
-      })
-    }
-  })
+  void copyText(info, '已复制到剪贴板')
 }
 </script>
 
@@ -278,7 +299,7 @@ App版本: ${deviceInfo.appVersion}
 
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
   padding: 0 0 40rpx 0;
 }
 
@@ -291,13 +312,13 @@ App版本: ${deviceInfo.appVersion}
 
 /* 高亮信息卡 */
 .highlight-card {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 20rpx;
+  background: linear-gradient(135deg, $app-primary-color 0%, $app-primary-dark 100%);
+  border-radius: 28rpx;
   padding: 40rpx;
   display: flex;
   justify-content: space-around;
   align-items: center;
-  box-shadow: 0 8rpx 24rpx rgba(102, 126, 234, 0.3);
+  box-shadow: 0 8rpx 24rpx rgba(0, 122, 255, 0.24);
 
   .highlight-item {
     display: flex;
@@ -309,14 +330,14 @@ App版本: ${deviceInfo.appVersion}
     .highlight-label {
       font-size: 24rpx;
       color: rgba(255, 255, 255, 0.8);
-      font-weight: bold;
+      font-weight: 600;
       letter-spacing: 2rpx;
     }
 
     .highlight-value {
       font-size: 32rpx;
       color: white;
-      font-weight: bold;
+      font-weight: 600;
     }
   }
 
@@ -330,31 +351,31 @@ App版本: ${deviceInfo.appVersion}
 
 /* 各类别卡片 */
 .section-card {
-  background: white;
-  border-radius: 20rpx;
+  background: $app-surface;
+  border-radius: 28rpx;
   padding: 30rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.1);
+  box-shadow: $app-shadow-soft;
   transition: all 0.3s;
-  border-top: 8rpx solid #667eea;
+  border-top: 8rpx solid $app-primary-color;
 
   &:active {
     transform: scale(0.98);
   }
 
   &.system-card {
-    border-top-color: #667eea;
+    border-top-color: $app-primary-color;
   }
 
   &.screen-card {
-    border-top-color: #4facfe;
+    border-top-color: $app-primary-color;
   }
 
   &.app-card {
-    border-top-color: #f093fb;
+    border-top-color: $app-warning-color;
   }
 
   &.other-card {
-    border-top-color: #4facfe;
+    border-top-color: $app-primary-color;
   }
 
   .section-header {
@@ -363,7 +384,7 @@ App版本: ${deviceInfo.appVersion}
     gap: 10px;
     margin-bottom: 16px;
     padding-bottom: 12px;
-    border-bottom: 2px solid #f0f0f0;
+    border-bottom: 2px solid $app-surface-muted;
 
     .section-icon {
       font-size: 18px;
@@ -372,7 +393,7 @@ App版本: ${deviceInfo.appVersion}
     .section-title {
       font-size: 28rpx;
       font-weight: 700;
-      color: #333;
+      color: $app-text-primary;
     }
   }
 }
@@ -382,7 +403,7 @@ App版本: ${deviceInfo.appVersion}
   justify-content: space-between;
   align-items: center;
   padding: 24rpx 0;
-  border-bottom: 1px solid #f5f5f5;
+  border-bottom: 1px solid $app-border;
 
   &:last-child {
     border-bottom: none;
@@ -390,14 +411,14 @@ App版本: ${deviceInfo.appVersion}
 
   .info-label {
     font-size: 26rpx;
-    color: #999;
+    color: $app-text-tertiary;
     font-weight: 600;
     flex: 0.5;
   }
 
   .info-value {
     font-size: 28rpx;
-    color: #333;
+    color: $app-text-primary;
     font-weight: 700;
     text-align: right;
     flex: 0.5;
@@ -407,39 +428,6 @@ App版本: ${deviceInfo.appVersion}
 
 .action-section {
   padding: 16rpx 0;
-  display: flex;
-  gap: 20rpx;
   margin-top: 8px;
-
-  .copy-btn {
-    flex: 1;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: #ffffff;
-    border: none;
-    border-radius: 12px;
-    padding: 16px;
-    font-size: 14px;
-    font-weight: 700;
-    transition: all 0.3s ease;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-
-    &:active {
-      opacity: 0.85;
-      transform: scale(0.98);
-      box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
-    }
-
-    .btn-icon {
-      font-size: 16px;
-    }
-
-    .btn-text {
-      font-size: 14px;
-    }
-  }
 }
 </style>

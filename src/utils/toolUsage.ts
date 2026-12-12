@@ -1,4 +1,5 @@
 import dayjs from './dayjs'
+import { readJSON, writeJSON, STORAGE_KEYS } from './storage'
 
 export interface ToolUsageRecord {
   title: string
@@ -14,53 +15,22 @@ export interface PersonaSignalRecord {
   createdAt: number
 }
 
-const TOOL_USAGE_KEY = 'tool_usage_history_v1'
-const PERSONA_SIGNAL_KEY = 'persona_signal_history_v1'
 const MAX_TOOL_HISTORY = 240
 const MAX_SIGNAL_HISTORY = 240
 
-const parseStorageList = <T>(value: unknown): T[] => {
-  if (!value) {
-    return []
-  }
-
-  if (Array.isArray(value)) {
-    return value as T[]
-  }
-
-  if (typeof value === 'string') {
-    try {
-      const parsed = JSON.parse(value)
-      return Array.isArray(parsed) ? (parsed as T[]) : []
-    } catch (error) {
-      return []
-    }
-  }
-
-  return []
-}
-
 const readList = <T>(key: string): T[] => {
-  try {
-    return parseStorageList<T>(uni.getStorageSync(key))
-  } catch (error) {
-    return []
-  }
+  return readJSON<T[]>(key, [])
 }
 
 const writeList = <T>(key: string, value: T[]) => {
-  try {
-    uni.setStorageSync(key, JSON.stringify(value))
-  } catch (error) {
-    console.error('写入本地记录失败:', error)
-  }
+  writeJSON(key, value)
 }
 
 export const recordToolUsage = (
   item: Pick<ToolUsageRecord, 'title' | 'url'>,
   source = 'unknown'
 ) => {
-  const history = readList<ToolUsageRecord>(TOOL_USAGE_KEY)
+  const history = readList<ToolUsageRecord>(STORAGE_KEYS.toolUsage)
   const now = dayjs()
 
   history.unshift({
@@ -71,26 +41,26 @@ export const recordToolUsage = (
     hour: now.hour()
   })
 
-  writeList(TOOL_USAGE_KEY, history.slice(0, MAX_TOOL_HISTORY))
+  writeList(STORAGE_KEYS.toolUsage, history.slice(0, MAX_TOOL_HISTORY))
 }
 
 export const getToolUsageHistory = () => {
-  return readList<ToolUsageRecord>(TOOL_USAGE_KEY)
+  return readList<ToolUsageRecord>(STORAGE_KEYS.toolUsage)
 }
 
 export const recordPersonaSignal = (type: string, meta?: string) => {
-  const history = readList<PersonaSignalRecord>(PERSONA_SIGNAL_KEY)
+  const history = readList<PersonaSignalRecord>(STORAGE_KEYS.personaSignal)
   history.unshift({
     type,
     meta,
     createdAt: dayjs().valueOf()
   })
 
-  writeList(PERSONA_SIGNAL_KEY, history.slice(0, MAX_SIGNAL_HISTORY))
+  writeList(STORAGE_KEYS.personaSignal, history.slice(0, MAX_SIGNAL_HISTORY))
 }
 
 export const getPersonaSignals = () => {
-  return readList<PersonaSignalRecord>(PERSONA_SIGNAL_KEY)
+  return readList<PersonaSignalRecord>(STORAGE_KEYS.personaSignal)
 }
 
 export const getTimeBucket = (hour: number) => {

@@ -67,7 +67,11 @@
       </view>
 
       <view class="control-bar">
-        <button class="action-btn secondary" :disabled="history.length === 0" @tap="rollbackLastMarker">
+        <button
+          class="action-btn secondary"
+          :disabled="history.length === 0"
+          @tap="rollbackLastMarker"
+        >
           撤回一步
         </button>
         <button class="action-btn primary" @tap="resetLayout">重新测算</button>
@@ -141,6 +145,7 @@ export default {
 </script>
 
 <script setup lang="ts">
+import { toast } from '@/utils/feedback'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 
@@ -418,7 +423,14 @@ function rebuildOverview() {
   longestSegment.value = best
 }
 
-function measureSide(row: number, col: number, deltaRow: number, deltaCol: number, tone: Tone, toneMap: ToneMap) {
+function measureSide(
+  row: number,
+  col: number,
+  deltaRow: number,
+  deltaCol: number,
+  tone: Tone,
+  toneMap: ToneMap
+) {
   let count = 0
   let currentRow = row + deltaRow
   let currentCol = col + deltaCol
@@ -447,53 +459,62 @@ function getPatternScore(length: number, openEnds: number) {
   return 10
 }
 
-function evaluatePlacement(row: number, col: number, tone: Tone, toneMap: ToneMap): PlacementEvaluation {
-  const simulatedMap = new Map(toneMap)
-  simulatedMap.set(buildKey(row, col), tone)
+function evaluatePlacement(
+  row: number,
+  col: number,
+  tone: Tone,
+  toneMap: ToneMap
+): PlacementEvaluation {
+  const key = buildKey(row, col)
+  toneMap.set(key, tone)
 
-  const directions = [
-    { row: 1, col: 0 },
-    { row: 0, col: 1 },
-    { row: 1, col: 1 },
-    { row: 1, col: -1 }
-  ]
+  try {
+    const directions = [
+      { row: 1, col: 0 },
+      { row: 0, col: 1 },
+      { row: 1, col: 1 },
+      { row: 1, col: -1 }
+    ]
 
-  let score = 0
-  let bestLength = 1
-  let openFourCount = 0
-  let liveThreeCount = 0
+    let score = 0
+    let bestLength = 1
+    let openFourCount = 0
+    let liveThreeCount = 0
 
-  directions.forEach((direction) => {
-    const forward = measureSide(row, col, direction.row, direction.col, tone, simulatedMap)
-    const backward = measureSide(row, col, -direction.row, -direction.col, tone, simulatedMap)
-    const total = 1 + forward.count + backward.count
-    const openEnds = (forward.open ? 1 : 0) + (backward.open ? 1 : 0)
+    directions.forEach((direction) => {
+      const forward = measureSide(row, col, direction.row, direction.col, tone, toneMap)
+      const backward = measureSide(row, col, -direction.row, -direction.col, tone, toneMap)
+      const total = 1 + forward.count + backward.count
+      const openEnds = (forward.open ? 1 : 0) + (backward.open ? 1 : 0)
 
-    bestLength = Math.max(bestLength, total)
-    score += getPatternScore(total, openEnds)
+      bestLength = Math.max(bestLength, total)
+      score += getPatternScore(total, openEnds)
 
-    if (total >= 4 && openEnds >= 1) {
-      openFourCount++
+      if (total >= 4 && openEnds >= 1) {
+        openFourCount++
+      }
+
+      if (total === 3 && openEnds === 2) {
+        liveThreeCount++
+      }
+    })
+
+    if (openFourCount >= 2) {
+      score += 90000
     }
 
-    if (total === 3 && openEnds === 2) {
-      liveThreeCount++
+    if (liveThreeCount >= 2) {
+      score += 20000
     }
-  })
 
-  if (openFourCount >= 2) {
-    score += 90000
-  }
-
-  if (liveThreeCount >= 2) {
-    score += 20000
-  }
-
-  return {
-    score,
-    bestLength,
-    immediate: bestLength >= TARGET_SEGMENT,
-    forkScore: openFourCount * 12000 + liveThreeCount * 2600
+    return {
+      score,
+      bestLength,
+      immediate: bestLength >= TARGET_SEGMENT,
+      forkScore: openFourCount * 12000 + liveThreeCount * 2600
+    }
+  } finally {
+    toneMap.delete(key)
   }
 }
 
@@ -503,30 +524,65 @@ function getCenterScore(row: number, col: number) {
   return Math.max(0, 18 - distance)
 }
 
+function getCandidateCells(toneMap: ToneMap) {
+  if (toneMap.size === 0) {
+    const center = Math.floor(GRID_SIZE / 2)
+    return [{ row: center, col: center }]
+  }
+
+  const candidates = new Set<string>()
+
+  toneMap.forEach((_tone, key) => {
+    const [row, col] = key.split('-').map(Number)
+
+    for (let dr = -2; dr <= 2; dr++) {
+      for (let dc = -2; dc <= 2; dc++) {
+        const nextRow = row + dr
+        const nextCol = col + dc
+
+        if (isInside(nextRow, nextCol) && !getToneAt(nextRow, nextCol, toneMap)) {
+          candidates.add(buildKey(nextRow, nextCol))
+        }
+      }
+    }
+  })
+
+  if (candidates.size === 0) {
+    for (let row = 0; row < GRID_SIZE; row++) {
+      for (let col = 0; col < GRID_SIZE; col++) {
+        if (!getToneAt(row, col, toneMap)) {
+          candidates.add(buildKey(row, col))
+        }
+      }
+    }
+  }
+
+  return Array.from(candidates).map((key) => {
+    const [row, col] = key.split('-').map(Number)
+    return { row, col }
+  })
+}
+
 function getMoveCandidates(toneMap: ToneMap) {
   const candidates: MoveCandidate[] = []
 
-  for (let row = 0; row < GRID_SIZE; row++) {
-    for (let col = 0; col < GRID_SIZE; col++) {
-      if (getToneAt(row, col, toneMap)) {
-        continue
-      }
+  for (const cell of getCandidateCells(toneMap)) {
+    const { row, col } = cell
 
-      const attack = evaluatePlacement(row, col, AUTO_TONE, toneMap)
-      const defense = evaluatePlacement(row, col, HUMAN_TONE, toneMap)
+    const attack = evaluatePlacement(row, col, AUTO_TONE, toneMap)
+    const defense = evaluatePlacement(row, col, HUMAN_TONE, toneMap)
 
-      candidates.push({
-        row,
-        col,
-        attackScore: attack.score + attack.forkScore,
-        defenseScore: defense.score + defense.forkScore,
-        centerScore: getCenterScore(row, col),
-        autoBestLength: attack.bestLength,
-        manualBestLength: defense.bestLength,
-        autoWin: attack.immediate,
-        manualWin: defense.immediate
-      })
-    }
+    candidates.push({
+      row,
+      col,
+      attackScore: attack.score + attack.forkScore,
+      defenseScore: defense.score + defense.forkScore,
+      centerScore: getCenterScore(row, col),
+      autoBestLength: attack.bestLength,
+      manualBestLength: defense.bestLength,
+      autoWin: attack.immediate,
+      manualWin: defense.immediate
+    })
   }
 
   return candidates
@@ -619,9 +675,7 @@ function pickLevelFiveMove(candidates: MoveCandidate[]) {
     const opponentCandidates = getMoveCandidates(simulatedMap)
     const opponentThreat = opponentCandidates.reduce((maxThreat, item) => {
       const threatScore =
-        (item.manualWin ? 220000 : 0) +
-        item.defenseScore * 1.28 +
-        item.manualBestLength * 900
+        (item.manualWin ? 220000 : 0) + item.defenseScore * 1.28 + item.manualBestLength * 900
       return Math.max(maxThreat, threatScore)
     }, 0)
 
@@ -715,28 +769,31 @@ function scheduleAutoTurn() {
   clearAutoTimer()
   autoThinking.value = true
 
-  autoTimer = setTimeout(() => {
-    autoTimer = null
+  autoTimer = setTimeout(
+    () => {
+      autoTimer = null
 
-    if (mode.value !== 'smart' || layoutLocked.value || activeTone.value !== AUTO_TONE) {
+      if (mode.value !== 'smart' || layoutLocked.value || activeTone.value !== AUTO_TONE) {
+        autoThinking.value = false
+        return
+      }
+
+      const move = pickAutoMove()
       autoThinking.value = false
-      return
-    }
 
-    const move = pickAutoMove()
-    autoThinking.value = false
+      if (!move) {
+        return
+      }
 
-    if (!move) {
-      return
-    }
-
-    applyMarker(move.row, move.col, AUTO_TONE)
-  }, 220 + smartLevel.value * 40)
+      applyMarker(move.row, move.col, AUTO_TONE)
+    },
+    220 + smartLevel.value * 40
+  )
 }
 
 function handleCellTap(row: number, col: number) {
   if (layoutLocked.value) {
-    uni.showToast({
+    toast.show({
       title: '当前围栏已成型',
       icon: 'none'
     })
@@ -744,7 +801,7 @@ function handleCellTap(row: number, col: number) {
   }
 
   if (autoThinking.value) {
-    uni.showToast({
+    toast.show({
       title: '正在推演中',
       icon: 'none'
     })
@@ -752,7 +809,7 @@ function handleCellTap(row: number, col: number) {
   }
 
   if (mode.value === 'smart' && activeTone.value !== HUMAN_TONE) {
-    uni.showToast({
+    toast.show({
       title: '当前轮到智能陪练',
       icon: 'none'
     })
@@ -761,7 +818,7 @@ function handleCellTap(row: number, col: number) {
 
   const placed = applyMarker(row, col, activeTone.value)
   if (!placed) {
-    uni.showToast({
+    toast.show({
       title: '该网格已有节点',
       icon: 'none'
     })
@@ -856,9 +913,11 @@ function changeLevel(level: number) {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: linear-gradient(180deg, #f4ecde 0%, #f8f6f1 100%);
+  background: linear-gradient(180deg, $app-bg-primary 0%, $app-bg-primary 100%);
   padding-bottom: 40rpx;
 }
 
@@ -889,9 +948,9 @@ function changeLevel(level: number) {
   height: 78rpx;
   padding: 0 28rpx;
   border-radius: 999rpx;
-  border: 2rpx solid #d7c19f;
+  border: 2rpx solid $app-border;
   background: rgba(255, 250, 242, 0.92);
-  color: #75552e;
+  color: $app-text-secondary;
   font-size: 26rpx;
   font-weight: 700;
 }
@@ -900,7 +959,7 @@ function changeLevel(level: number) {
 .summary-card,
 .status-card,
 .notes-card {
-  background: rgba(255, 255, 255, 0.96);
+  background: $app-surface;
   border-radius: 24rpx;
   padding: 28rpx;
   box-shadow: 0 12rpx 28rpx rgba(70, 54, 32, 0.08);
@@ -918,7 +977,7 @@ function changeLevel(level: number) {
 .config-title {
   font-size: 26rpx;
   font-weight: 700;
-  color: #3a2a18;
+  color: $app-text-primary;
   margin-bottom: 16rpx;
 }
 
@@ -934,16 +993,16 @@ function changeLevel(level: number) {
   height: 72rpx;
   padding: 0 28rpx;
   border-radius: 999rpx;
-  border: 2rpx solid #dbc5a3;
-  background: #fffaf2;
-  color: #7a5830;
+  border: 2rpx solid $app-border;
+  background: $app-surface;
+  color: $app-text-secondary;
   font-size: 24rpx;
   font-weight: 700;
 
   &.active {
-    background: linear-gradient(135deg, #b67731 0%, #8f5720 100%);
-    color: #fffaf2;
-    border-color: #8f5720;
+    background: linear-gradient(135deg, $app-secondary-color 0%, $app-secondary-color 100%);
+    color: $app-surface;
+    border-color: $app-secondary-color;
     box-shadow: 0 8rpx 18rpx rgba(143, 87, 32, 0.2);
   }
 }
@@ -958,18 +1017,18 @@ function changeLevel(level: number) {
 .summary-item {
   min-width: 0;
   padding: 20rpx;
-  background: #faf6ef;
+  background: $app-surface-muted;
   border-radius: 18rpx;
 
   &.accent {
-    background: linear-gradient(135deg, #f6ead5 0%, #f3dfba 100%);
+    background: linear-gradient(135deg, $app-accent-soft 0%, $app-accent-soft 100%);
   }
 }
 
 .summary-label {
   display: block;
   font-size: 24rpx;
-  color: #7a6244;
+  color: $app-text-secondary;
   margin-bottom: 12rpx;
 }
 
@@ -977,7 +1036,7 @@ function changeLevel(level: number) {
 .summary-number {
   font-size: 32rpx;
   font-weight: 700;
-  color: #3a2a18;
+  color: $app-text-primary;
   word-break: break-all;
 }
 
@@ -1025,15 +1084,15 @@ function changeLevel(level: number) {
 
 .action-btn {
   &.primary {
-    background: linear-gradient(135deg, #b67731 0%, #8f5720 100%);
-    color: #fffaf2;
+    background: linear-gradient(135deg, $app-secondary-color 0%, $app-secondary-color 100%);
+    color: $app-surface;
     box-shadow: 0 10rpx 22rpx rgba(143, 87, 32, 0.24);
   }
 
   &.secondary {
-    background: #fffaf2;
-    color: #7a5830;
-    border: 2rpx solid #d4bd97;
+    background: $app-surface;
+    color: $app-text-secondary;
+    border: 2rpx solid $app-border;
   }
 
   &[disabled] {
@@ -1048,14 +1107,14 @@ function changeLevel(level: number) {
 .status-title {
   font-size: 34rpx;
   font-weight: 700;
-  color: #3a2a18;
+  color: $app-text-primary;
 }
 
 .status-subtitle {
   margin-top: 10rpx;
   font-size: 25rpx;
   line-height: 1.6;
-  color: #7a6244;
+  color: $app-text-secondary;
 }
 
 .legend-row {
@@ -1073,16 +1132,16 @@ function changeLevel(level: number) {
 
 .legend-text {
   font-size: 24rpx;
-  color: #6d573a;
+  color: $app-text-secondary;
 }
 
 .deep {
-  background: linear-gradient(135deg, #3f2b1d 0%, #21150d 100%);
+  background: linear-gradient(135deg, $app-text-primary 0%, $app-text-primary 100%);
   box-shadow: inset -4rpx -4rpx 8rpx rgba(255, 255, 255, 0.1);
 }
 
 .light {
-  background: linear-gradient(135deg, #fff8ef 0%, #ebdcc3 100%);
+  background: linear-gradient(135deg, $app-surface 0%, #ebdcc3 100%);
   box-shadow: inset -4rpx -4rpx 8rpx rgba(255, 255, 255, 0.8);
   border: 1rpx solid rgba(122, 98, 68, 0.18);
 }
@@ -1136,7 +1195,9 @@ function changeLevel(level: number) {
   height: 28rpx;
   margin-left: -14rpx;
   margin-top: -14rpx;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
   transform: scale(0.96);
 
   &.highlighted {
@@ -1163,7 +1224,7 @@ function changeLevel(level: number) {
 .overlay-title {
   font-size: 30rpx;
   font-weight: 700;
-  color: #3a2a18;
+  color: $app-text-primary;
 }
 
 .overlay-desc {
@@ -1180,21 +1241,21 @@ function changeLevel(level: number) {
 
 .overlay-btn {
   &.ghost {
-    background: #fff;
+    background: $app-surface;
     color: #7b5b32;
     border: 2rpx solid #d6c2a0;
   }
 
   &.solid {
-    background: linear-gradient(135deg, #b67731 0%, #8f5720 100%);
-    color: #fffaf2;
+    background: linear-gradient(135deg, $app-secondary-color 0%, $app-secondary-color 100%);
+    color: $app-surface;
   }
 }
 
 .notes-title {
   font-size: 30rpx;
   font-weight: 700;
-  color: #3a2a18;
+  color: $app-text-primary;
   margin-bottom: 16rpx;
 }
 

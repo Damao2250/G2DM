@@ -11,37 +11,106 @@ const manifestPath = path.join(projectRoot, 'manifest.json')
 const srcManifestPath = path.join(projectRoot, 'src/manifest.json')
 const homePagePath = 'pages/index/index'
 
-const normalizeText = text => text.replace(/\r\n/g, '\n')
-const formatJson = value => `${JSON.stringify(value, null, 2)}\n`
+const normalizeText = (text) => text.replace(/\r\n/g, '\n')
+const formatJson = (value) => `${JSON.stringify(value, null, 2)}\n`
 
-const readJson = async filePath => JSON.parse(await readFile(filePath, 'utf8'))
+const sortKeys = (value) => {
+  if (Array.isArray(value)) {
+    return value.map(sortKeys)
+  }
 
-const buildSrcPagesConfig = rootPagesConfig => {
+  if (value && typeof value === 'object') {
+    return Object.keys(value)
+      .sort()
+      .reduce((result, key) => {
+        result[key] = sortKeys(value[key])
+        return result
+      }, {})
+  }
+
+  return value
+}
+
+const stableStringify = (value) => JSON.stringify(sortKeys(value))
+
+const readJson = async (filePath) => JSON.parse(await readFile(filePath, 'utf8'))
+
+const buildSrcPagesConfig = (rootPagesConfig, currentSrcPagesConfig = {}) => {
+  const currentSubPackages = currentSrcPagesConfig.subPackages ?? []
+  const currentPages = currentSrcPagesConfig.pages ?? []
+  const currentPageMap = new Map(currentPages.map((page) => [page.path, page]))
+  const currentSubPageMap = new Map()
+
+  for (const subPackage of currentSubPackages) {
+    for (const page of subPackage.pages ?? []) {
+      currentSubPageMap.set(`${subPackage.root}/${page.path}`, page)
+    }
+  }
+
   return {
     globalStyle: rootPagesConfig.globalStyle ?? {},
     easycom: rootPagesConfig.easycom ?? {},
-    pages: (rootPagesConfig.pages ?? []).map((page, index) => ({
-      path: page.path,
-      type: page.path === homePagePath || index === 0 ? 'home' : 'page'
-    })),
-    subPackages: (rootPagesConfig.subPackages ?? []).map((subPackage) => ({
-      ...subPackage,
-      pages: (subPackage.pages ?? []).map((page) => ({
-        ...page,
-        type: 'page'
-      }))
-    }))
+    preloadRule: rootPagesConfig.preloadRule ?? {},
+    subPackages: (rootPagesConfig.subPackages ?? []).map((subPackage) => {
+      const currentPagesForRoot =
+        currentSubPackages.find((item) => item.root === subPackage.root)?.pages ?? []
+      const currentOrder = new Map(currentPagesForRoot.map((page, index) => [page.path, index]))
+      const orderedPages = [...(subPackage.pages ?? [])].sort((left, right) => {
+        const leftIndex = currentOrder.has(left.path)
+          ? currentOrder.get(left.path)
+          : Number.MAX_SAFE_INTEGER
+        const rightIndex = currentOrder.has(right.path)
+          ? currentOrder.get(right.path)
+          : Number.MAX_SAFE_INTEGER
+        return leftIndex - rightIndex
+      })
+
+      return {
+        ...subPackage,
+        pages: orderedPages.map((page) => {
+          const currentPage = currentSubPageMap.get(`${subPackage.root}/${page.path}`)
+
+          return {
+            ...page,
+            type: 'page',
+            ...(currentPage?.style ? { style: currentPage.style } : {})
+          }
+        })
+      }
+    }),
+    pages: [...(rootPagesConfig.pages ?? [])]
+      .sort((left, right) => {
+        if (left.path === homePagePath) return -1
+        if (right.path === homePagePath) return 1
+        return left.path.localeCompare(right.path)
+      })
+      .map((page, index) => {
+        const currentPage = currentPageMap.get(page.path)
+
+        return {
+          path: page.path,
+          type: page.path === homePagePath || index === 0 ? 'home' : 'page',
+          ...(currentPage?.style ? { style: currentPage.style } : {})
+        }
+      })
   }
 }
 
 const syncPagesConfig = async () => {
   const rootPagesConfig = await readJson(pagesPath)
-  const currentSrcPagesConfig = await readJson(srcPagesPath)
-  const expectedSrcPagesConfig = buildSrcPagesConfig(rootPagesConfig)
+  let currentSrcPagesConfig = {}
+
+  try {
+    currentSrcPagesConfig = await readJson(srcPagesPath)
+  } catch {
+    currentSrcPagesConfig = {}
+  }
+
+  const expectedSrcPagesConfig = buildSrcPagesConfig(rootPagesConfig, currentSrcPagesConfig)
   const currentText = formatJson(currentSrcPagesConfig)
   const expectedText = formatJson(expectedSrcPagesConfig)
 
-  if (currentText === expectedText) {
+  if (stableStringify(currentSrcPagesConfig) === stableStringify(expectedSrcPagesConfig)) {
     return false
   }
 

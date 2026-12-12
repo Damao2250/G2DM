@@ -1,0 +1,16 @@
+node_modules
+dist
+unpackage
+coverage
+screenshots
+.h5-dev.log
+package-lock.json
+components.d.ts
+uni-pages.d.ts
+manifest.json
+src/manifest.json
+pages.json
+src/pages.json
+src/theme.json
+public/sw.js
+src/utils/toolSearchIndex.ts

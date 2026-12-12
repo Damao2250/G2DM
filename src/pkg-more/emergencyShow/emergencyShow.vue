@@ -1,5 +1,5 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <PageHeader title="🚨 紧急演出模式" subtitle="超大字板、临时二维码、闪屏 SOS、简易摩斯电码" />
 
     <view class="page-content">
@@ -15,53 +15,92 @@
         </view>
       </view>
 
-      <view v-if="activeTab === 'board'" class="card">
+      <AppCard v-if="activeTab === 'board'" padding="lg">
         <view class="card-title">超大字板</view>
-        <input class="text-input" v-model="boardText" placeholder="输入要展示的大字，例如：请扫码 / 还有空位 / 稍等一下" />
+        <AppInput
+          v-model="boardText"
+          class="field-spacing"
+          placeholder="输入要展示的大字，例如：请扫码 / 还有空位 / 稍等一下"
+        />
         <view class="slider-row">
-          <view class="minor-btn" @click="adjustBoardSize(-12)">A-</view>
+          <AppButton class="size-btn" variant="secondary" size="sm" @click="adjustBoardSize(-12)"
+            >A-</AppButton
+          >
           <view class="size-text">字号 {{ boardSize }}</view>
-          <view class="minor-btn" @click="adjustBoardSize(12)">A+</view>
+          <AppButton class="size-btn" variant="secondary" size="sm" @click="adjustBoardSize(12)"
+            >A+</AppButton
+          >
         </view>
-        <view class="board-preview" :style="{ fontSize: `${boardSize}rpx` }">{{ boardText || '请输入大字内容' }}</view>
-      </view>
+        <view class="board-preview" :style="{ fontSize: `${boardSize}rpx` }">{{
+          boardText || '请输入大字内容'
+        }}</view>
+      </AppCard>
 
-      <view v-else-if="activeTab === 'qr'" class="card">
+      <AppCard v-else-if="activeTab === 'qr'" padding="lg">
         <view class="card-title">临时二维码</view>
-        <textarea class="textarea-input" v-model="qrText" maxlength="500" placeholder="输入临时链接、收款说明或联系信息"></textarea>
-        <button class="primary-btn" @click="generateQrcode">生成二维码</button>
-        <canvas canvas-id="emergencyQrcodeCanvas" class="hidden-canvas"></canvas>
+        <AppTextarea
+          v-model="qrText"
+          class="field-spacing"
+          :maxlength="500"
+          placeholder="输入临时链接、收款说明或联系信息"
+        />
+        <AppButton variant="primary" size="lg" block icon="qrcode" @click="generateQrcode">
+          生成二维码
+        </AppButton>
+        <canvas
+          canvas-id="emergencyQrcodeCanvas"
+          class="hidden-canvas"
+          :width="QR_CODE_SIZE"
+          :height="QR_CODE_SIZE"
+        ></canvas>
         <image v-if="qrImage" class="qr-image" :src="qrImage" mode="aspectFit"></image>
         <view v-if="qrImage" class="action-row">
-          <view class="minor-btn" @click="copyQrText">复制内容</view>
-          <view class="minor-btn primary" @click="saveQrImage">保存图片</view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="secondary" size="sm" block @click="copyQrText">复制内容</AppButton>
+          </view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="primary" size="sm" block @click="saveQrImage">保存图片</AppButton>
+          </view>
         </view>
-      </view>
+      </AppCard>
 
-      <view v-else-if="activeTab === 'sos'" class="card">
+      <AppCard v-else-if="activeTab === 'sos'" padding="lg">
         <view class="card-title">闪屏 SOS</view>
         <view class="sos-screen" :class="{ flashing: isFlashing, dark: flashDark }">SOS</view>
-        <button class="primary-btn" @click="toggleFlash">{{ isFlashing ? '停止闪屏' : '开始闪屏' }}</button>
-      </view>
+        <AppButton variant="primary" size="lg" block @click="toggleFlash">
+          {{ isFlashing ? '停止闪屏' : '开始闪屏' }}
+        </AppButton>
+      </AppCard>
 
-      <view v-else class="card">
+      <AppCard v-else padding="lg">
         <view class="card-title">简易摩斯电码</view>
-        <textarea class="textarea-input" v-model="morseInput" maxlength="200" placeholder="输入英文和数字，例如：HELP 123"></textarea>
+        <AppTextarea
+          v-model="morseInput"
+          class="field-spacing"
+          :maxlength="200"
+          placeholder="输入英文和数字，例如：HELP 123"
+        />
         <view class="morse-output">{{ morseOutput }}</view>
         <view class="action-row">
-          <view class="minor-btn" @click="copyMorse">复制摩斯码</view>
-          <view class="minor-btn" @click="fillMorseDemo">填入 HELP</view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="secondary" size="sm" block @click="copyMorse">复制摩斯码</AppButton>
+          </view>
+          <view class="action-btn-wrapper">
+            <AppButton variant="secondary" size="sm" block @click="fillMorseDemo"
+              >填入 HELP</AppButton
+            >
+          </view>
         </view>
-      </view>
+      </AppCard>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
 <route lang="json5">
 {
   style: {
-    navigationBarTitleText: '紧急演出模式',
-    enablePullDownRefresh: false
+    navigationBarTitleText: '紧急演出模式'
   }
 }
 </route>
@@ -78,11 +117,20 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import { toast } from '@/utils/feedback'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import drawQrcode from 'weapp-qrcode'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import AppInput from '@/components/ui/AppInput.vue'
+import AppTextarea from '@/components/ui/AppTextarea.vue'
 import { exportCanvasImage, getErrorMessage } from '../utils/canvasTools'
 import { recordPersonaSignal } from '@/utils/toolUsage'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 type ShowTab = 'board' | 'qr' | 'sos' | 'morse'
 
@@ -155,7 +203,7 @@ const morseOutput = computed(() => {
 
   return text
     .split('')
-    .map(char => MORSE_MAP[char] || '?')
+    .map((char) => MORSE_MAP[char] || '?')
     .join(' ')
 })
 
@@ -172,7 +220,7 @@ const adjustBoardSize = (delta: number) => {
 
 const generateQrcode = async () => {
   if (!qrText.value.trim()) {
-    uni.showToast({
+    toast.show({
       title: '请输入二维码内容',
       icon: 'none'
     })
@@ -185,14 +233,16 @@ const generateQrcode = async () => {
       width: QR_CODE_SIZE,
       height: QR_CODE_SIZE,
       text: qrText.value,
-      colorDark: '#111827',
+      colorDark: '#16181d',
       colorLight: '#ffffff',
-      correctLevel: 2
+      correctLevel: 2,
+      // 显式传入 ctx，避免 weapp-qrcode 在小程序外访问 wx.createCanvasContext
+      ctx: uni.createCanvasContext(QR_CODE_CANVAS_ID)
     })
 
     qrImage.value = await exportCanvasImage(QR_CODE_CANVAS_ID, QR_CODE_SIZE, QR_CODE_SIZE)
   } catch (error) {
-    uni.showToast({
+    toast.show({
       title: getErrorMessage(error, '二维码生成失败'),
       icon: 'none'
     })
@@ -205,7 +255,7 @@ const copyQrText = async () => {
       data: qrText.value
     })
   } catch (error) {
-    uni.showToast({
+    toast.show({
       title: '复制失败',
       icon: 'none'
     })
@@ -217,12 +267,24 @@ const saveQrImage = async () => {
     return
   }
 
+  // #ifdef H5
+  const link = document.createElement('a')
+  link.href = qrImage.value
+  link.download = `dm-emergency-qrcode-${Date.now()}.png`
+  link.click()
+  toast.show({
+    title: '已开始下载',
+    icon: 'success'
+  })
+  return
+  // #endif
+
   try {
     await uni.saveImageToPhotosAlbum({
       filePath: qrImage.value
     })
   } catch (error) {
-    uni.showToast({
+    toast.show({
       title: '保存失败',
       icon: 'none'
     })
@@ -244,7 +306,7 @@ const toggleFlash = () => {
   }, 360)
 }
 
-watch(activeTab, value => {
+watch(activeTab, (value) => {
   if (value !== 'sos' && isFlashing.value) {
     isFlashing.value = false
     flashDark.value = false
@@ -262,7 +324,7 @@ const copyMorse = async () => {
       data: morseOutput.value
     })
   } catch (error) {
-    uni.showToast({
+    toast.show({
       title: '复制失败',
       icon: 'none'
     })
@@ -275,9 +337,11 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
 }
 
 .page-content {
@@ -293,54 +357,26 @@ onBeforeUnmount(() => {
 
 .tab-item {
   padding: 16rpx 20rpx;
-  border-radius: 18rpx;
-  background: #e2e8f0;
-  color: #334155;
+  border-radius: $app-radius-md;
+  background: $app-surface-muted;
+  color: $app-text-secondary;
   font-size: 25rpx;
 }
 
 .tab-item.active {
-  background: #111827;
+  background: $app-primary-color;
   color: #fff;
-}
-
-.card {
-  background: #fff;
-  border-radius: 24rpx;
-  padding: 28rpx;
-  box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.06);
 }
 
 .card-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: $app-text-primary;
   margin-bottom: 20rpx;
 }
 
-.text-input,
-.textarea-input {
-  width: 100%;
-  box-sizing: border-box;
-  border-radius: 18rpx;
-  border: 2rpx solid #e5e7eb;
-  background: #f9fafb;
-  font-size: 28rpx;
-  color: #111827;
+.field-spacing {
   margin-bottom: 20rpx;
-}
-
-.text-input {
-  min-height: 96rpx;
-  height: 96rpx;
-  padding: 0 24rpx;
-  line-height: 96rpx;
-}
-
-.textarea-input {
-  min-height: 220rpx;
-  padding: 24rpx;
-  line-height: 1.7;
 }
 
 .slider-row,
@@ -351,43 +387,27 @@ onBeforeUnmount(() => {
   margin-bottom: 20rpx;
 }
 
-.minor-btn {
+.size-btn {
   flex: 1;
-  text-align: center;
-  padding: 18rpx 0;
-  border-radius: 18rpx;
-  background: #e0e7ff;
-  color: #4338ca;
-  font-size: 25rpx;
 }
 
-.minor-btn.primary {
-  background: #111827;
-  color: #fff;
+.action-btn-wrapper {
+  flex: 1;
+  min-width: 0;
 }
 
 .size-text {
   min-width: 140rpx;
   text-align: center;
   font-size: 24rpx;
-  color: #475569;
-}
-
-.primary-btn {
-  width: 100%;
-  border: none;
-  border-radius: 18rpx;
-  background: linear-gradient(135deg, #111827 0%, #334155 100%);
-  color: #fff;
-  font-size: 30rpx;
-  padding: 24rpx 0;
+  color: $app-text-secondary;
 }
 
 .board-preview {
   min-height: 360rpx;
-  border-radius: 24rpx;
-  background: #111827;
-  color: #fff;
+  border-radius: $app-radius-lg;
+  background: $app-surface-muted;
+  color: $app-text-primary;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -414,7 +434,7 @@ onBeforeUnmount(() => {
   display: block;
   margin: 20rpx auto;
   border-radius: 24rpx;
-  background: #fff;
+  background: $app-surface;
 }
 
 .sos-screen {
@@ -432,16 +452,16 @@ onBeforeUnmount(() => {
 }
 
 .sos-screen.flashing.dark {
-  background: #111827;
+  background: #000000;
 }
 
 .morse-output {
   min-height: 180rpx;
-  border-radius: 18rpx;
-  background: #f8fafc;
+  border-radius: $app-radius-md;
+  background: $app-surface-muted;
   padding: 22rpx;
   font-size: 28rpx;
-  color: #0f172a;
+  color: $app-text-primary;
   line-height: 1.8;
   word-break: break-all;
   margin-bottom: 20rpx;

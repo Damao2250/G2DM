@@ -25,7 +25,12 @@
         </button>
       </view>
 
-      <view class="main-board" @touchstart="onTouchStart" @touchmove.stop.prevent @touchend="onTouchEnd">
+      <view
+        class="main-board"
+        @touchstart="onTouchStart"
+        @touchmove.stop.prevent
+        @touchend="onTouchEnd"
+      >
         <view class="grid-container">
           <view v-for="i in 16" :key="'bg-' + i" class="grid-cell"></view>
         </view>
@@ -97,6 +102,7 @@ export default {
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import { readRaw, writeRaw, STORAGE_KEYS } from '@/utils/storage'
 
 const emit = defineEmits<{
   back: []
@@ -119,7 +125,7 @@ const hasWon = ref(false)
 const continueAfterWin = ref(false)
 
 const TARGET_VAL = Math.pow(2, 11)
-const STORAGE_KEY = 'num_merge_best_val'
+const STORAGE_KEY = STORAGE_KEYS.matrixBest
 
 let tileIdCounter = 0
 let touchStartX = 0
@@ -135,25 +141,13 @@ onBeforeUnmount(() => {
 })
 
 const loadBestVal = async () => {
-  try {
-    const res = await uni.getStorage({ key: STORAGE_KEY })
-    bestVal.value = res.data || 0
-  } catch (e) {
-    bestVal.value = 0
-  }
+  bestVal.value = readRaw<number>(STORAGE_KEY, 0)
 }
 
 const saveBestVal = async () => {
   if (valueSum.value > bestVal.value) {
     bestVal.value = valueSum.value
-    try {
-      await uni.setStorage({
-        key: STORAGE_KEY,
-        data: bestVal.value
-      })
-    } catch (e) {
-      console.error('保存失败', e)
-    }
+    writeRaw(STORAGE_KEY, bestVal.value)
   }
 }
 
@@ -334,12 +328,24 @@ const canMove = () => {
   return false
 }
 
-const onTouchStart = (e: any) => {
+interface TouchPoint {
+  clientX: number
+  clientY: number
+}
+
+interface TouchEventLike {
+  touches: TouchPoint[]
+  changedTouches: TouchPoint[]
+}
+
+const onTouchStart = (event: Event) => {
+  const e = event as unknown as TouchEventLike
   touchStartX = e.touches[0].clientX
   touchStartY = e.touches[0].clientY
 }
 
-const onTouchEnd = (e: any) => {
+const onTouchEnd = (event: Event) => {
+  const e = event as unknown as TouchEventLike
   const touchEndX = e.changedTouches[0].clientX
   const touchEndY = e.changedTouches[0].clientY
 
@@ -358,9 +364,11 @@ const onTouchEnd = (e: any) => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: white;
+  background: $app-surface;
 }
 
 .panel-wrapper {
@@ -379,9 +387,9 @@ const onTouchEnd = (e: any) => {
   margin: 0;
   padding: 0 28rpx;
   border-radius: 999rpx;
-  border: 2rpx solid #c9d4ee;
-  background: #f5f8ff;
-  color: #4a69bd;
+  border: 2rpx solid rgba(60, 60, 67, 0.18);
+  background: $app-bg-primary;
+  color: $app-primary-color;
   font-size: 26rpx;
   font-weight: 700;
 
@@ -399,21 +407,21 @@ const onTouchEnd = (e: any) => {
 
 .stats-item {
   flex: 1;
-  background: white;
-  border: 1px solid #dee2e6;
-  border-radius: 12rpx;
+  background: $app-surface;
+  border: 1px solid rgba(60, 60, 67, 0.12);
+  border-radius: 20rpx;
   padding: 24rpx;
   text-align: center;
   box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.05);
 
   &.best {
-    border-color: #667eea;
+    border-color: $app-primary-color;
   }
 }
 
 .stats-label {
   font-size: 24rpx;
-  color: #6c757d;
+  color: $app-text-secondary;
   font-weight: 500;
   margin-bottom: 8rpx;
 }
@@ -421,7 +429,7 @@ const onTouchEnd = (e: any) => {
 .stats-value {
   font-size: 44rpx;
   font-weight: 700;
-  color: #212529;
+  color: $app-text-primary;
 }
 
 .controls {
@@ -431,7 +439,7 @@ const onTouchEnd = (e: any) => {
 }
 
 .control-btn {
-  background: #6c757d;
+  background: $app-text-secondary;
   border: none;
   border-radius: 8rpx;
   padding: 12rpx 24rpx;
@@ -445,7 +453,7 @@ const onTouchEnd = (e: any) => {
   }
 
   &.restart {
-    background: #4a69bd;
+    background: $app-primary-color;
   }
 }
 
@@ -464,7 +472,7 @@ const onTouchEnd = (e: any) => {
   width: 620rpx;
   height: 620rpx;
   background: #bbada0;
-  border-radius: 12rpx;
+  border-radius: 20rpx;
   padding: 15rpx;
   margin: 0 auto;
   box-shadow: inset 0 2rpx 8rpx rgba(0, 0, 0, 0.1);
@@ -514,7 +522,7 @@ const onTouchEnd = (e: any) => {
 .tile-inner {
   font-size: 48rpx;
   font-weight: 700;
-  color: #495057;
+  color: $app-text-secondary;
 }
 
 @for $row from 0 through 3 {
@@ -549,7 +557,7 @@ const onTouchEnd = (e: any) => {
   border: 1px solid #e39e5f;
 
   .tile-inner {
-    color: #f9f6f2;
+    color: $app-bg-primary;
   }
 }
 
@@ -558,7 +566,7 @@ const onTouchEnd = (e: any) => {
   border: 1px solid #e37d47;
 
   .tile-inner {
-    color: #f9f6f2;
+    color: $app-bg-primary;
   }
 }
 
@@ -567,7 +575,7 @@ const onTouchEnd = (e: any) => {
   border: 1px solid #e4634b;
 
   .tile-inner {
-    color: #f9f6f2;
+    color: $app-bg-primary;
   }
 }
 
@@ -576,7 +584,7 @@ const onTouchEnd = (e: any) => {
   border: 1px solid #e44827;
 
   .tile-inner {
-    color: #f9f6f2;
+    color: $app-bg-primary;
   }
 }
 
@@ -584,7 +592,7 @@ const onTouchEnd = (e: any) => {
   background: #edcf72;
 
   .tile-inner {
-    color: #f9f6f2;
+    color: $app-bg-primary;
     font-size: 40rpx;
   }
 }
@@ -593,7 +601,7 @@ const onTouchEnd = (e: any) => {
   background: #edcc61;
 
   .tile-inner {
-    color: #f9f6f2;
+    color: $app-bg-primary;
     font-size: 40rpx;
   }
 }
@@ -602,7 +610,7 @@ const onTouchEnd = (e: any) => {
   background: #edc850;
 
   .tile-inner {
-    color: #f9f6f2;
+    color: $app-bg-primary;
     font-size: 36rpx;
   }
 }
@@ -611,7 +619,7 @@ const onTouchEnd = (e: any) => {
   background: #edc53f;
 
   .tile-inner {
-    color: #f9f6f2;
+    color: $app-bg-primary;
     font-size: 32rpx;
   }
 }
@@ -620,7 +628,7 @@ const onTouchEnd = (e: any) => {
   background: #edc22e;
 
   .tile-inner {
-    color: #f9f6f2;
+    color: $app-bg-primary;
     font-size: 32rpx;
   }
 }
@@ -629,7 +637,7 @@ const onTouchEnd = (e: any) => {
   background: #3c3a32;
 
   .tile-inner {
-    color: #f9f6f2;
+    color: $app-bg-primary;
     font-size: 28rpx;
   }
 }
@@ -677,8 +685,8 @@ const onTouchEnd = (e: any) => {
 
 .status-modal,
 .win-modal {
-  background: white;
-  border-radius: 16rpx;
+  background: $app-surface;
+  border-radius: 20rpx;
   padding: 40rpx;
   width: 70%;
   max-width: 440rpx;
@@ -690,14 +698,14 @@ const onTouchEnd = (e: any) => {
 .win-title {
   font-size: 36rpx;
   font-weight: 700;
-  color: #212529;
+  color: $app-text-primary;
   margin-bottom: 30rpx;
 }
 
 .status-stats,
 .win-stats {
   margin-bottom: 30rpx;
-  background: #f8f9fa;
+  background: $app-bg-primary;
   padding: 20rpx;
   border-radius: 8rpx;
 }
@@ -705,7 +713,7 @@ const onTouchEnd = (e: any) => {
 .label {
   display: block;
   font-size: 24rpx;
-  color: #6c757d;
+  color: $app-text-secondary;
   margin-bottom: 4rpx;
 }
 
@@ -713,13 +721,13 @@ const onTouchEnd = (e: any) => {
   display: block;
   font-size: 48rpx;
   font-weight: 700;
-  color: #4a69bd;
+  color: $app-primary-color;
 }
 
 .retry-btn {
   width: 100%;
   height: 80rpx;
-  background: #4a69bd;
+  background: $app-primary-color;
   color: white;
   border: none;
   border-radius: 8rpx;
@@ -749,28 +757,28 @@ const onTouchEnd = (e: any) => {
   }
 
   &.continue {
-    background: #4a69bd;
+    background: $app-primary-color;
     color: white;
   }
 
   &.restart {
-    background: #e9ecef;
-    color: #495057;
+    background: $app-bg-primary;
+    color: $app-text-secondary;
   }
 }
 
 .instructions {
   margin-top: 40rpx;
-  background: white;
-  border: 1px solid #dee2e6;
-  border-radius: 12rpx;
+  background: $app-surface;
+  border: 1px solid rgba(60, 60, 67, 0.12);
+  border-radius: 20rpx;
   padding: 30rpx;
 }
 
 .instruction-title {
   font-size: 28rpx;
   font-weight: 700;
-  color: #212529;
+  color: $app-text-primary;
   margin-bottom: 16rpx;
   display: flex;
   align-items: center;
@@ -785,7 +793,7 @@ const onTouchEnd = (e: any) => {
 
 .instruction-item {
   font-size: 24rpx;
-  color: #495057;
+  color: $app-text-secondary;
   line-height: 1.5;
 }
 </style>

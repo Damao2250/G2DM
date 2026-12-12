@@ -1,9 +1,9 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <PageHeader title="🕰️ 时间胶囊" subtitle="把今天的时间、设备和短句封存到未来某天" />
 
     <view class="page-content">
-      <view class="card">
+      <AppCard padding="lg">
         <view class="card-title">此刻快照</view>
         <view class="snapshot-grid">
           <view class="snapshot-item">
@@ -23,50 +23,68 @@
             <text class="snapshot-value">{{ snapshotPreview.randomNumber }}</text>
           </view>
         </view>
-      </view>
+      </AppCard>
 
-      <view class="card">
+      <AppCard padding="lg">
         <view class="card-title">封存新的胶囊</view>
-        <input class="text-input" v-model="capsuleTitle" placeholder="胶囊标题，例如：三月末的我" />
-        <textarea class="textarea-input" v-model="capsuleNote" maxlength="200" placeholder="写下一句给未来自己的话"></textarea>
+        <AppInput
+          v-model="capsuleTitle"
+          class="field-spacing"
+          placeholder="胶囊标题，例如：三月末的我"
+        />
+        <AppTextarea
+          v-model="capsuleNote"
+          class="field-spacing"
+          :maxlength="200"
+          placeholder="写下一句给未来自己的话"
+        />
         <picker mode="date" :value="openDate" :start="minOpenDate" @change="handleDateChange">
           <view class="picker-field">开启日期：{{ openDate }}</view>
         </picker>
-        <button class="primary-btn" @click="createCapsule">封存这一天</button>
-      </view>
+        <AppButton variant="primary" size="lg" block @click="createCapsule">封存这一天</AppButton>
+      </AppCard>
 
-      <view class="card">
+      <AppCard padding="lg">
         <view class="card-title">已封存的胶囊</view>
-        <view v-if="capsules.length === 0" class="empty-text">还没有封存任何胶囊，先留一句给未来的话吧。</view>
+        <view v-if="capsules.length === 0" class="empty-text"
+          >还没有封存任何胶囊，先留一句给未来的话吧。</view
+        >
         <view v-for="capsule in capsules" :key="capsule.id" class="capsule-item">
           <view class="capsule-header">
             <view>
               <text class="capsule-title">{{ capsule.title }}</text>
-              <text class="capsule-meta">开启于 {{ formatDate(capsule.openAt) }} · {{ isUnlocked(capsule) ? '可开启' : '未到时间' }}</text>
+              <text class="capsule-meta"
+                >开启于 {{ formatDate(capsule.openAt) }} ·
+                {{ isUnlocked(capsule) ? '可开启' : '未到时间' }}</text
+              >
             </view>
             <view class="capsule-actions">
-              <text class="capsule-link" @click="openCapsule(capsule)">{{ activeCapsuleId === capsule.id && isUnlocked(capsule) ? '关闭' : '打开' }}</text>
+              <text class="capsule-link" @click="openCapsule(capsule)">{{
+                activeCapsuleId === capsule.id && isUnlocked(capsule) ? '关闭' : '打开'
+              }}</text>
               <text class="capsule-link danger" @click="removeCapsule(capsule.id)">删除</text>
             </view>
           </view>
           <view v-if="activeCapsuleId === capsule.id && isUnlocked(capsule)" class="capsule-detail">
-            <text class="detail-line">写给未来：{{ capsule.note || '这次没写备注，只留下了当时的状态。' }}</text>
+            <text class="detail-line"
+              >写给未来：{{ capsule.note || '这次没写备注，只留下了当时的状态。' }}</text
+            >
             <text class="detail-line">封存时间：{{ formatDateTime(capsule.createdAt) }}</text>
             <text class="detail-line">设备信息：{{ capsule.snapshot.deviceText }}</text>
             <text class="detail-line">网络情况：{{ capsule.snapshot.networkType }}</text>
             <text class="detail-line">随机结果：{{ capsule.snapshot.randomNumber }}</text>
           </view>
         </view>
-      </view>
+      </AppCard>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
 <route lang="json5">
 {
   style: {
-    navigationBarTitleText: '时间胶囊',
-    enablePullDownRefresh: false
+    navigationBarTitleText: '时间胶囊'
   }
 }
 </route>
@@ -83,10 +101,20 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
+import { dialog, toast } from '@/utils/feedback'
 import { computed, onMounted, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import AppInput from '@/components/ui/AppInput.vue'
+import AppTextarea from '@/components/ui/AppTextarea.vue'
 import dayjs from '@/utils/dayjs'
 import { recordPersonaSignal } from '@/utils/toolUsage'
+import { readJSON, writeJSON, STORAGE_KEYS } from '@/utils/storage'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 interface CapsuleSnapshot {
   timeText: string
@@ -104,7 +132,7 @@ interface TimeCapsuleRecord {
   snapshot: CapsuleSnapshot
 }
 
-const STORAGE_KEY = 'time_capsules_v1'
+const STORAGE_KEY = STORAGE_KEYS.timeCapsules
 
 const capsuleTitle = ref('')
 const capsuleNote = ref('')
@@ -133,37 +161,18 @@ const formatDateTime = (timestamp: number) => {
 }
 
 const loadCapsules = () => {
-  try {
-    const rawValue = uni.getStorageSync(STORAGE_KEY)
-
-    if (!rawValue) {
-      capsules.value = []
-      return
-    }
-
-    const parsed = typeof rawValue === 'string' ? JSON.parse(rawValue) : rawValue
-    capsules.value = Array.isArray(parsed) ? parsed : []
-  } catch (error) {
-    capsules.value = []
-  }
+  capsules.value = readJSON<TimeCapsuleRecord[]>(STORAGE_KEY, [])
 }
 
 const saveCapsules = () => {
-  try {
-    uni.setStorageSync(STORAGE_KEY, JSON.stringify(capsules.value))
-  } catch (error) {
-    console.error('保存时间胶囊失败:', error)
-  }
+  writeJSON(STORAGE_KEY, capsules.value)
 }
 
 const captureSnapshot = async () => {
   const timeText = dayjs().format('YYYY-MM-DD HH:mm')
 
   try {
-    const [systemInfo, networkInfo] = await Promise.all([
-      uni.getSystemInfo(),
-      uni.getNetworkType()
-    ])
+    const [systemInfo, networkInfo] = await Promise.all([uni.getSystemInfo(), uni.getNetworkType()])
 
     return {
       timeText,
@@ -202,7 +211,7 @@ const handleDateChange = (event: { detail?: { value?: string } }) => {
 
 const createCapsule = async () => {
   if (!capsuleTitle.value.trim()) {
-    uni.showToast({
+    toast.show({
       title: '请先写个标题',
       icon: 'none'
     })
@@ -214,7 +223,7 @@ const createCapsule = async () => {
 
   if (!selectedOpenDate.isValid() || selectedOpenDate.isBefore(minDate, 'day')) {
     openDate.value = minOpenDate.value
-    uni.showToast({
+    toast.show({
       title: '开启日期至少要从明天开始',
       icon: 'none'
     })
@@ -227,7 +236,7 @@ const createCapsule = async () => {
 
   if (openAt <= now.valueOf()) {
     openDate.value = minOpenDate.value
-    uni.showToast({
+    toast.show({
       title: '请选择未来日期',
       icon: 'none'
     })
@@ -254,7 +263,7 @@ const createCapsule = async () => {
   snapshotPreview.value = await captureSnapshot()
   recordPersonaSignal('time-capsule-save')
 
-  uni.showToast({
+  toast.show({
     title: '已封存',
     icon: 'success'
   })
@@ -262,7 +271,7 @@ const createCapsule = async () => {
 
 const openCapsule = (capsule: TimeCapsuleRecord) => {
   if (!isUnlocked(capsule)) {
-    uni.showToast({
+    toast.show({
       title: `还没到 ${formatDate(capsule.openAt)}`,
       icon: 'none'
     })
@@ -272,22 +281,21 @@ const openCapsule = (capsule: TimeCapsuleRecord) => {
   activeCapsuleId.value = activeCapsuleId.value === capsule.id ? '' : capsule.id
 }
 
-const removeCapsule = (capsuleId: string) => {
-  uni.showModal({
+const removeCapsule = async (capsuleId: string) => {
+  const confirmed = await dialog.confirm({
     title: '删除胶囊',
-    content: '确认删除这枚时间胶囊吗？',
-    success: result => {
-      if (!result.confirm) {
-        return
-      }
-
-      capsules.value = capsules.value.filter(item => item.id !== capsuleId)
-      if (activeCapsuleId.value === capsuleId) {
-        activeCapsuleId.value = ''
-      }
-      saveCapsules()
-    }
+    content: '确认删除这枚时间胶囊吗？'
   })
+
+  if (!confirmed) {
+    return
+  }
+
+  capsules.value = capsules.value.filter((item) => item.id !== capsuleId)
+  if (activeCapsuleId.value === capsuleId) {
+    activeCapsuleId.value = ''
+  }
+  saveCapsules()
 }
 
 onMounted(async () => {
@@ -298,9 +306,11 @@ onMounted(async () => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
 }
 
 .page-content {
@@ -310,17 +320,10 @@ onMounted(async () => {
   gap: 24rpx;
 }
 
-.card {
-  background: #fff;
-  border-radius: 24rpx;
-  padding: 28rpx;
-  box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.06);
-}
-
 .card-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1f2937;
+  color: $app-text-primary;
   margin-bottom: 20rpx;
 }
 
@@ -331,71 +334,53 @@ onMounted(async () => {
 }
 
 .snapshot-item {
-  background: #f8fafc;
-  border-radius: 18rpx;
+  background: $app-surface-muted;
+  border-radius: $app-radius-md;
   padding: 20rpx;
 }
 
 .snapshot-label {
   display: block;
   font-size: 24rpx;
-  color: #64748b;
+  color: $app-text-tertiary;
 }
 
 .snapshot-value {
   display: block;
   font-size: 26rpx;
-  color: #0f172a;
+  color: $app-text-primary;
   line-height: 1.6;
   margin-top: 12rpx;
 }
 
-.text-input,
-.textarea-input,
 .picker-field {
   width: 100%;
   box-sizing: border-box;
-  border-radius: 18rpx;
-  border: 2rpx solid #e5e7eb;
-  background: #f9fafb;
+  min-height: 88rpx;
+  height: 88rpx;
+  border-radius: $app-radius-md;
+  border: 2rpx solid transparent;
+  background: $app-surface-muted;
+  padding: 0 24rpx;
   font-size: 28rpx;
-  color: #111827;
+  line-height: 88rpx;
+  color: $app-text-primary;
   margin-bottom: 18rpx;
 }
 
-.text-input,
-.picker-field {
-  min-height: 96rpx;
-  height: 96rpx;
-  padding: 0 24rpx;
-  line-height: 96rpx;
-}
-
-.textarea-input {
-  min-height: 220rpx;
-  padding: 24rpx;
-  line-height: 1.7;
-}
-
-.primary-btn {
-  width: 100%;
-  border: none;
-  border-radius: 18rpx;
-  background: linear-gradient(135deg, #0f766e 0%, #0ea5e9 100%);
-  color: #fff;
-  font-size: 30rpx;
-  padding: 24rpx 0;
+.field-spacing {
+  margin-bottom: 18rpx;
 }
 
 .empty-text {
   font-size: 25rpx;
-  color: #64748b;
+  color: $app-text-tertiary;
   line-height: 1.8;
 }
 
 .capsule-item {
-  border: 2rpx solid #e2e8f0;
-  border-radius: 22rpx;
+  border: 2rpx solid $app-border;
+  border-radius: $app-radius-md;
   padding: 22rpx;
   margin-bottom: 18rpx;
 }
@@ -414,14 +399,14 @@ onMounted(async () => {
   display: block;
   font-size: 30rpx;
   font-weight: 600;
-  color: #0f172a;
+  color: $app-text-primary;
 }
 
 .capsule-meta {
   display: block;
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #64748b;
+  color: $app-text-tertiary;
 }
 
 .capsule-actions {
@@ -432,23 +417,23 @@ onMounted(async () => {
 
 .capsule-link {
   font-size: 24rpx;
-  color: #0ea5e9;
+  color: $app-primary-color;
 }
 
 .capsule-link.danger {
-  color: #dc2626;
+  color: $app-danger-color;
 }
 
 .capsule-detail {
   margin-top: 18rpx;
   padding-top: 18rpx;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid rgba(60, 60, 67, 0.12);
 }
 
 .detail-line {
   display: block;
   font-size: 24rpx;
   line-height: 1.8;
-  color: #334155;
+  color: $app-text-secondary;
 }
 </style>

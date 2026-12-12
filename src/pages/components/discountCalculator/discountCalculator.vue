@@ -1,60 +1,52 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeClass">
     <!-- 页面头部 -->
     <PageHeader title="💵 折扣/优惠计算器" subtitle="快速计算购物优惠" />
 
     <!-- 页面内容 -->
     <view class="page-content">
       <!-- 选项卡 -->
-      <view class="tabs">
-        <view 
-          class="tab-item" 
+      <view class="mode-segment">
+        <view
+          class="mode-option"
           :class="{ active: activeTab === 'discount' }"
           @click="activeTab = 'discount'"
         >
-          <text>折扣计算</text>
+          折扣计算
         </view>
-        <view 
-          class="tab-item" 
+        <view
+          class="mode-option"
           :class="{ active: activeTab === 'fullcut' }"
           @click="activeTab = 'fullcut'"
         >
-          <text>满减优惠</text>
+          满减优惠
         </view>
-        <view 
-          class="tab-item" 
+        <view
+          class="mode-option"
           :class="{ active: activeTab === 'split' }"
           @click="activeTab = 'split'"
         >
-          <text>费用分摊</text>
+          费用分摊
         </view>
       </view>
 
       <!-- 折扣计算 -->
       <view v-show="activeTab === 'discount'" class="tab-content">
-        <view class="input-group">
+        <AppCard padding="lg">
           <view class="input-item">
             <text class="label">原价</text>
-            <input 
-              v-model="discount.originalPrice" 
-              type="number" 
-              placeholder="请输入原价"
-              class="input-field"
-            />
-            <text class="unit">元</text>
+            <AppInput v-model="discount.originalPrice" type="number" placeholder="请输入原价">
+              <template #suffix>元</template>
+            </AppInput>
           </view>
 
           <view class="input-item">
             <text class="label">折扣</text>
-            <input 
-              v-model="discount.discountRate" 
-              type="number" 
-              placeholder="如：8 或 0.8"
-              class="input-field"
-            />
-            <text class="unit">折</text>
+            <AppInput v-model="discount.discountRate" type="number" placeholder="如：8 或 0.8">
+              <template #suffix>折</template>
+            </AppInput>
           </view>
-        </view>
+        </AppCard>
 
         <view class="result-card" v-if="discount.originalPrice && discount.discountRate">
           <view class="result-item">
@@ -74,42 +66,33 @@
 
       <!-- 满减优惠 -->
       <view v-show="activeTab === 'fullcut'" class="tab-content">
-        <view class="input-group">
+        <AppCard padding="lg">
           <view class="input-item">
             <text class="label">商品总额</text>
-            <input 
-              v-model="fullcut.totalPrice" 
-              type="number" 
-              placeholder="请输入总金额"
-              class="input-field"
-            />
-            <text class="unit">元</text>
+            <AppInput v-model="fullcut.totalPrice" type="number" placeholder="请输入总金额">
+              <template #suffix>元</template>
+            </AppInput>
           </view>
 
           <view class="input-item">
             <text class="label">满额</text>
-            <input 
-              v-model="fullcut.fullAmount" 
-              type="number" 
-              placeholder="如：99"
-              class="input-field"
-            />
-            <text class="unit">元</text>
+            <AppInput v-model="fullcut.fullAmount" type="number" placeholder="如：99">
+              <template #suffix>元</template>
+            </AppInput>
           </view>
 
           <view class="input-item">
             <text class="label">优惠金额</text>
-            <input 
-              v-model="fullcut.cutAmount" 
-              type="number" 
-              placeholder="如：10"
-              class="input-field"
-            />
-            <text class="unit">元</text>
+            <AppInput v-model="fullcut.cutAmount" type="number" placeholder="如：10">
+              <template #suffix>元</template>
+            </AppInput>
           </view>
-        </view>
+        </AppCard>
 
-        <view class="result-card" v-if="fullcut.totalPrice && fullcut.fullAmount && fullcut.cutAmount">
+        <view
+          class="result-card"
+          v-if="fullcut.totalPrice && fullcut.fullAmount && fullcut.cutAmount"
+        >
           <view class="result-item">
             <text class="result-label">是否满足条件</text>
             <text class="result-value" :class="fullcutQualify ? 'success' : 'error'">
@@ -131,29 +114,21 @@
 
       <!-- 费用分摊 -->
       <view v-show="activeTab === 'split'" class="tab-content">
-        <view class="input-group">
+        <AppCard padding="lg">
           <view class="input-item">
             <text class="label">总费用</text>
-            <input 
-              v-model="split.totalCost" 
-              type="number" 
-              placeholder="请输入总费用"
-              class="input-field"
-            />
-            <text class="unit">元</text>
+            <AppInput v-model="split.totalCost" type="number" placeholder="请输入总费用">
+              <template #suffix>元</template>
+            </AppInput>
           </view>
 
           <view class="input-item">
             <text class="label">人数</text>
-            <input 
-              v-model="split.people" 
-              type="number" 
-              placeholder="请输入人数"
-              class="input-field"
-            />
-            <text class="unit">人</text>
+            <AppInput v-model="split.people" type="number" placeholder="请输入人数">
+              <template #suffix>人</template>
+            </AppInput>
           </view>
-        </view>
+        </AppCard>
 
         <view class="result-card" v-if="split.totalCost && split.people">
           <view class="result-item highlight">
@@ -175,22 +150,28 @@
 
       <!-- 清空按钮 -->
       <view class="action-buttons">
-        <button class="reset-btn" @click="resetCalculator">
-          <text class="btn-icon">🔄</text>
-          <text class="btn-text">清空重算</text>
-        </button>
+        <AppButton variant="secondary" size="lg" block icon="refresh" @click="resetCalculator">
+          清空重算
+        </AppButton>
       </view>
 
       <!-- 使用提示 -->
       <view class="tips-section">
         <view class="tips-title">💡 使用提示</view>
         <view class="tips-content">
-          <text class="tip-item">• <text class="tip-label">折扣计算</text> - 支持输入"8"或"0.8"表示八折</text>
-          <text class="tip-item">• <text class="tip-label">满减优惠</text> - 自动检查是否满足优惠条件</text>
-          <text class="tip-item">• <text class="tip-label">费用分摊</text> - 显示四舍五入前后的差异</text>
+          <text class="tip-item"
+            >• <text class="tip-label">折扣计算</text> - 支持输入"8"或"0.8"表示八折</text
+          >
+          <text class="tip-item"
+            >• <text class="tip-label">满减优惠</text> - 自动检查是否满足优惠条件</text
+          >
+          <text class="tip-item"
+            >• <text class="tip-label">费用分摊</text> - 显示四舍五入前后的差异</text
+          >
         </view>
       </view>
     </view>
+    <FeedbackHost />
   </view>
 </template>
 
@@ -207,8 +188,15 @@ export default {
 </script>
 
 <script setup lang="ts">
+import FeedbackHost from '@/components/ui/FeedbackHost.vue'
 import { ref, computed } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import AppInput from '@/components/ui/AppInput.vue'
+import { useTheme } from '@/utils/theme'
+
+const { themeClass } = useTheme()
 
 const activeTab = ref<'discount' | 'fullcut' | 'split'>('discount')
 
@@ -221,23 +209,23 @@ const discount = ref({
 const discountAmount = computed(() => {
   const price = parseFloat(discount.value.originalPrice) || 0
   let rate = parseFloat(discount.value.discountRate) || 0
-  
+
   // 处理折扣率（如果输入8，转换为0.8）
   if (rate > 1) {
     rate = rate / 10
   }
-  
+
   return price * (1 - rate)
 })
 
 const discountFinalPrice = computed(() => {
   const price = parseFloat(discount.value.originalPrice) || 0
   let rate = parseFloat(discount.value.discountRate) || 0
-  
+
   if (rate > 1) {
     rate = rate / 10
   }
-  
+
   return price * rate
 })
 
@@ -307,9 +295,11 @@ const resetCalculator = () => {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/theme.scss' as *;
+
 .container {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: $app-bg-primary;
   padding: 0 0 40rpx 0;
 }
 
@@ -318,29 +308,32 @@ const resetCalculator = () => {
 }
 
 /* 选项卡 */
-.tabs {
+.mode-segment {
   display: flex;
-  gap: 10rpx;
-  margin-bottom: 30rpx;
-  background: white;
-  border-radius: 16rpx;
-  padding: 8rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+  padding: 6rpx;
+  margin-bottom: 24rpx;
+  background: $app-surface-muted;
+  border-radius: $app-radius-full;
 }
 
-.tab-item {
+.mode-option {
   flex: 1;
-  padding: 14rpx 20rpx;
-  text-align: center;
+  height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $app-radius-full;
   font-size: 26rpx;
-  color: #999;
-  border-radius: 12rpx;
-  transition: all 0.3s;
+  font-weight: 600;
+  color: $app-text-secondary;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease;
 
   &.active {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    font-weight: 500;
+    background: $app-surface;
+    color: $app-text-primary;
+    box-shadow: $app-shadow-hard-sm;
   }
 }
 
@@ -350,14 +343,6 @@ const resetCalculator = () => {
 }
 
 /* 输入区域 */
-.input-group {
-  background: white;
-  border-radius: 16rpx;
-  padding: 24rpx;
-  margin-bottom: 20rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
-}
-
 .input-item {
   display: flex;
   align-items: center;
@@ -371,38 +356,17 @@ const resetCalculator = () => {
 
 .label {
   font-size: 28rpx;
-  color: #666;
+  color: $app-text-secondary;
   font-weight: 500;
   min-width: 80rpx;
 }
 
-.input-field {
-  flex: 1;
-  padding: 12rpx 14rpx;
-  font-size: 28rpx;
-  border: 2rpx solid #e0e0e0;
-  border-radius: 8rpx;
-  background: #fafafa;
-  height: 56rpx;
-
-  &:focus {
-    border-color: #667eea;
-    background: white;
-  }
-}
-
-.unit {
-  font-size: 26rpx;
-  color: #999;
-  min-width: 40rpx;
-}
-
 /* 结果卡片 */
 .result-card {
-  background: white;
-  border-radius: 16rpx;
+  background: $app-surface;
+  border-radius: 20rpx;
   padding: 24rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
   margin-bottom: 20rpx;
 }
 
@@ -411,14 +375,14 @@ const resetCalculator = () => {
   justify-content: space-between;
   align-items: center;
   padding: 16rpx 0;
-  border-bottom: 1rpx solid #f0f0f0;
+  border-bottom: 1rpx solid $app-surface-muted;
 
   &:last-child {
     border-bottom: none;
   }
 
   &.highlight {
-    background: #f0f4ff;
+    background: $app-bg-primary;
     margin: 0 -24rpx;
     padding: 16rpx 24rpx;
     border-radius: 8rpx;
@@ -427,20 +391,20 @@ const resetCalculator = () => {
 
 .result-label {
   font-size: 28rpx;
-  color: #666;
+  color: $app-text-secondary;
 }
 
 .result-value {
   font-size: 32rpx;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: $app-text-primary;
 
   &.success {
-    color: #5dbc4c;
+    color: $app-success-color;
   }
 
   &.error {
-    color: #d32f2f;
+    color: $app-danger-color;
   }
 }
 
@@ -451,46 +415,19 @@ const resetCalculator = () => {
   margin-bottom: 20rpx;
 }
 
-.reset-btn {
-  flex: 1;
-  height: 88rpx;
-  border: none;
-  border-radius: 14rpx;
-  background: #f0f0f0;
-  color: #666;
-  font-size: 28rpx;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8rpx;
-
-  &:active {
-    background: #e8e8e8;
-  }
-}
-
-.btn-icon {
-  font-size: 32rpx;
-}
-
-.btn-text {
-  font-size: 28rpx;
-}
-
 /* 提示 */
 .tips-section {
-  background: white;
-  border-radius: 16rpx;
+  background: $app-surface;
+  border-radius: 20rpx;
   padding: 24rpx;
-  border-left: 4rpx solid #667eea;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+  border-left: 4rpx solid $app-primary-color;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
 }
 
 .tips-title {
   font-size: 28rpx;
   font-weight: 600;
-  color: #333;
+  color: $app-text-primary;
   margin-bottom: 16rpx;
 }
 
@@ -503,11 +440,11 @@ const resetCalculator = () => {
 .tip-item {
   font-size: 24rpx;
   line-height: 1.6;
-  color: #666;
+  color: $app-text-secondary;
 }
 
 .tip-label {
-  color: #667eea;
+  color: $app-primary-color;
   font-weight: 500;
 }
 

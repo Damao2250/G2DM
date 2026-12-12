@@ -1,9 +1,18 @@
 {
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "G2DM",
+    "navigationBarTitleText": "DM工具箱",
     "navigationBarBackgroundColor": "#F8F8F8",
-    "backgroundColor": "#F8F8F8"
+    "backgroundColor": "#F8F8F8",
+    "navigationStyle": "custom"
+  },
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "all",
+      "packages": [
+        "pkg-more"
+      ]
+    }
   },
   "easycom": {
     "autoscan": true,
@@ -19,8 +28,7 @@
           "path": "bmiCalculator/bmiCalculator",
           "type": "page",
           "style": {
-            "navigationBarTitleText": "BMI计算器",
-            "enablePullDownRefresh": false
+            "navigationBarTitleText": "BMI计算器"
           }
         }
       ]
@@ -32,8 +40,7 @@
           "path": "compass/compass",
           "type": "page",
           "style": {
-            "navigationBarTitleText": "灵感罗盘",
-            "enablePullDownRefresh": false
+            "navigationBarTitleText": "灵感罗盘"
           }
         }
       ]
@@ -42,83 +49,70 @@
       "root": "pkg-more",
       "pages": [
         {
+          "path": "designSystem/designSystem",
+          "type": "page"
+        },
+        {
           "path": "destinyPanel/destinyPanel",
           "type": "page",
           "style": {
-            "navigationBarTitleText": "今日命运面板",
-            "enablePullDownRefresh": false
+            "navigationBarTitleText": "今日命运面板"
           }
         },
         {
           "path": "directionEasterEgg/directionEasterEgg",
           "type": "page",
           "style": {
-            "navigationBarTitleText": "方向彩蛋",
-            "enablePullDownRefresh": false
+            "navigationBarTitleText": "方向彩蛋"
           }
         },
         {
           "path": "emergencyShow/emergencyShow",
           "type": "page",
           "style": {
-            "navigationBarTitleText": "紧急演出模式",
-            "enablePullDownRefresh": false
+            "navigationBarTitleText": "紧急演出模式"
           }
         },
         {
           "path": "localPersona/localPersona",
           "type": "page",
           "style": {
-            "navigationBarTitleText": "本地人格画像",
-            "enablePullDownRefresh": false
+            "navigationBarTitleText": "本地人格画像"
           }
         },
         {
           "path": "moreTools/moreTools",
           "type": "page",
           "style": {
-            "navigationBarTitleText": "更多工具",
-            "enablePullDownRefresh": false
+            "navigationBarTitleText": "更多工具"
           }
         },
         {
           "path": "procrastinationStarter/procrastinationStarter",
           "type": "page",
           "style": {
-            "navigationBarTitleText": "拖延启动器",
-            "enablePullDownRefresh": false
+            "navigationBarTitleText": "拖延启动器"
           }
         },
         {
           "path": "resultCardFactory/resultCardFactory",
           "type": "page",
           "style": {
-            "navigationBarTitleText": "结果卡片工厂",
-            "enablePullDownRefresh": false
+            "navigationBarTitleText": "结果卡片工厂"
           }
         },
         {
           "path": "reverseDecider/reverseDecider",
           "type": "page",
           "style": {
-            "navigationBarTitleText": "反向决策器",
-            "enablePullDownRefresh": false
+            "navigationBarTitleText": "反向决策器"
           }
         },
         {
           "path": "timeCapsule/timeCapsule",
           "type": "page",
           "style": {
-            "navigationBarTitleText": "时间胶囊",
-            "enablePullDownRefresh": false
-          }
-        },
-        {
-          "path": "toolBlindBox/toolBlindBox",
-          "type": "page",
-          "style": {
-            "navigationBarTitleText": "工具盲盒",
-            "enablePullDownRefresh": false
+            "navigationBarTitleText": "时间胶囊"
           }
         }
       ]
@@ -127,7 +121,11 @@
   "pages": [
     {
       "path": "pages/index/index",
-      "type": "home"
+      "type": "home",
+      "style": {
+        "navigationBarTitleText": "DM工具箱",
+        "navigationStyle": "custom"
+      }
     },
     {
       "path": "pages/components/base64Conver/base64Conver",
@@ -143,6 +141,10 @@
     },
     {
       "path": "pages/components/countdown/countdown",
+      "type": "page"
+    },
+    {
+      "path": "pages/components/dataManager/dataManager",
       "type": "page"
     },
     {
@@ -179,6 +181,10 @@
     },
     {
       "path": "pages/components/relativeCalculator/relativeCalculator",
+      "type": "page"
+    },
+    {
+      "path": "pages/components/settingsSync/settingsSync",
       "type": "page"
     },
     {

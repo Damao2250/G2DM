@@ -77,7 +77,7 @@ let EncodeUtils = (() => {
     },
     base64Encode: function (r) {
       let t, n, o, a, c, h
-      for (o = r.length, n = 0, t = ''; n < o; ) {
+      for (o = r.length, n = 0, t = ''; n < o;) {
         if (((a = 255 & r.charCodeAt(n++)), n == o)) {
           ;((t += e.charAt(a >> 2)), (t += e.charAt((3 & a) << 4)), (t += '=='))
           break
@@ -99,7 +99,7 @@ let EncodeUtils = (() => {
     },
     base64Decode: function (e) {
       let t, n, o, a, c, h, u
-      for (h = e.length, c = 0, u = ''; c < h; ) {
+      for (h = e.length, c = 0, u = ''; c < h;) {
         do {
           t = r[255 & e.charCodeAt(c++)]
         } while (c < h && -1 == t)
@@ -139,7 +139,7 @@ let EncodeUtils = (() => {
     },
     utf8Decode: function (e) {
       let r, t, n, o, a, c
-      for (r = '', n = e.length, t = 0; t < n; )
+      for (r = '', n = e.length, t = 0; t < n;)
         switch ((o = e.charCodeAt(t++)) >> 4) {
           case 0:
           case 1:
@@ -168,7 +168,7 @@ let EncodeUtils = (() => {
     utf8to16: function (e) {
       return e.replace(/%/g, '\\x')
     },
-    md5: e => Md5Utils.md5(e),
+    md5: (e) => Md5Utils.md5(e),
     hexEncode: t.hexEncode,
     hexDecode: t.hexDecode,
     html2js: function (e) {
