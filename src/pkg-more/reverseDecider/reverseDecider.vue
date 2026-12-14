@@ -83,6 +83,7 @@ export default {
 <script setup lang="ts">
 import FeedbackHost from '@/components/ui/FeedbackHost.vue'
 import { toast } from '@/utils/feedback'
+import { copyText } from '@/utils/clipboard'
 import { computed, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -174,21 +175,12 @@ const resetDecider = () => {
   history.value = []
 }
 
-const copyResult = async () => {
+const copyResult = () => {
   if (!winner.value) {
     return
   }
 
-  try {
-    await uni.setClipboardData({
-      data: `反向决策器结果：${winner.value}`
-    })
-  } catch (error) {
-    toast.show({
-      title: '复制失败',
-      icon: 'none'
-    })
-  }
+  void copyText(`反向决策器结果：${winner.value}`, '已复制结果')
 }
 </script>
 

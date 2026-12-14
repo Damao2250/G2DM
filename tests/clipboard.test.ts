@@ -47,6 +47,27 @@ describe('clipboard.copyText', () => {
     })
   })
 
+  it('accepts an options object', async () => {
+    setClipboardData.mockResolvedValue(undefined)
+
+    await expect(copyText('hello', { successTitle: '已复制设备信息' })).resolves.toBe(true)
+
+    expect(feedbackState.toast).toMatchObject({
+      visible: true,
+      type: 'success',
+      title: '已复制设备信息'
+    })
+  })
+
+  it('can skip the success toast when the caller shows its own feedback', async () => {
+    setClipboardData.mockResolvedValue(undefined)
+
+    await expect(copyText('hello', { showSuccessToast: false })).resolves.toBe(true)
+
+    expect(setClipboardData).toHaveBeenCalledWith({ data: 'hello' })
+    expect(feedbackState.toast.visible).toBe(false)
+  })
+
   it('returns false and shows an error toast when copying fails', async () => {
     setClipboardData.mockRejectedValue(new Error('denied'))
 

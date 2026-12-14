@@ -276,18 +276,18 @@ const generateQrcode = async () => {
     await nextTick()
 
     qrcodeUrl.value = await exportQrcodeImage()
+    toast.hide()
     toast.show({
       title: '生成成功',
       icon: 'success',
       duration: 1500
     })
   } catch (error) {
+    toast.hide()
     toast.show({
       title: getErrorMessage(error, '生成失败，请重试'),
       icon: 'error'
     })
-  } finally {
-    toast.hide()
   }
 }
 

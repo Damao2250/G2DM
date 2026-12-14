@@ -1,5 +1,5 @@
 <template>
-  <view class="page-header">
+  <view class="page-header" :style="headerStyle">
     <view class="header-main">
       <view class="header-back" role="button" aria-label="返回" @click="goBack">
         <wd-icon name="arrow-left" size="32rpx" color="var(--app-text-primary)" />
@@ -22,6 +22,7 @@
 import { computed } from 'vue'
 import { getToolIconName } from '@/utils/toolIcons'
 import { getToolColor } from '@/utils/toolColors'
+import { getHeaderPaddingTop } from '@/utils/layout'
 
 interface Props {
   title: string
@@ -68,6 +69,15 @@ const iconStyle = computed(() => {
   }
 })
 
+// 小程序：用真实状态栏高度撑开顶部留白，避免标题贴到刘海/状态栏
+const headerStyle = computed<Record<string, string>>(() => {
+  let paddingTop = ''
+  // #ifdef MP
+  paddingTop = `${getHeaderPaddingTop(24)}px`
+  // #endif
+  return paddingTop ? { paddingTop } : {}
+})
+
 const goBack = () => {
   const pages = getCurrentPages()
 
@@ -89,13 +99,14 @@ const goBack = () => {
   position: sticky;
   top: 0;
   z-index: 100;
-  padding: 20rpx 32rpx;
+  padding: 20rpx 32rpx 24rpx;
   background: var(--app-header-bg);
   backdrop-filter: blur(20px);
   border-bottom: 1rpx solid $app-border;
 
   /* #ifdef MP */
-  padding-top: calc(var(--status-bar-height) + 20rpx);
+  /* 兜底值，实际由内联样式按真实状态栏高度覆盖 */
+  padding-top: calc(var(--status-bar-height) + 24rpx);
   padding-right: 180rpx;
   /* #endif */
 }

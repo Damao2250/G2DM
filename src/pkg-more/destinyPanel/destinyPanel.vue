@@ -107,7 +107,7 @@ export default {
 
 <script setup lang="ts">
 import FeedbackHost from '@/components/ui/FeedbackHost.vue'
-import { toast } from '@/utils/feedback'
+import { copyText } from '@/utils/clipboard'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -280,16 +280,7 @@ const copyReport = async () => {
     `今日建议：${report.value.advice}`
   ].join('\n')
 
-  try {
-    await uni.setClipboardData({
-      data: reportText
-    })
-  } catch (error) {
-    toast.show({
-      title: '复制失败',
-      icon: 'none'
-    })
-  }
+  void copyText(reportText, '已复制今日命运面板')
 }
 
 onMounted(async () => {

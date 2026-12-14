@@ -46,6 +46,7 @@ const props = withDefaults(
     align?: 'left' | 'center'
     sortable?: boolean
     getScrollTop?: () => number
+    scrollTo?: (top: number) => void
   }>(),
   {
     align: 'left',
@@ -77,6 +78,7 @@ const {
   items: () => props.items,
   sortable: () => props.sortable,
   getScrollTop: () => props.getScrollTop?.(),
+  scrollTo: (top) => props.scrollTo?.(top),
   onSelect: (item) => emit('select', item),
   onReorder: (items) => emit('reorder', items),
   onReorderEnd: (items) => emit('reorder-end', items),

@@ -119,6 +119,7 @@ export default {
 <script setup lang="ts">
 import FeedbackHost from '@/components/ui/FeedbackHost.vue'
 import { toast } from '@/utils/feedback'
+import { copyText } from '@/utils/clipboard'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import drawQrcode from 'weapp-qrcode'
 import PageHeader from '@/components/PageHeader.vue'
@@ -249,17 +250,8 @@ const generateQrcode = async () => {
   }
 }
 
-const copyQrText = async () => {
-  try {
-    await uni.setClipboardData({
-      data: qrText.value
-    })
-  } catch (error) {
-    toast.show({
-      title: '复制失败',
-      icon: 'none'
-    })
-  }
+const copyQrText = () => {
+  void copyText(qrText.value, '已复制二维码内容')
 }
 
 const saveQrImage = async () => {
@@ -318,17 +310,8 @@ const fillMorseDemo = () => {
   morseInput.value = 'HELP 123'
 }
 
-const copyMorse = async () => {
-  try {
-    await uni.setClipboardData({
-      data: morseOutput.value
-    })
-  } catch (error) {
-    toast.show({
-      title: '复制失败',
-      icon: 'none'
-    })
-  }
+const copyMorse = () => {
+  void copyText(morseOutput.value, '已复制摩斯电码')
 }
 
 onBeforeUnmount(() => {

@@ -1,135 +1,154 @@
 <template>
-  <page-meta :page-style="isSorting ? 'overflow: hidden;' : ''"></page-meta>
-
-  <view class="home" :class="themeClass">
-    <view class="home-top">
-      <view class="home-heading">
-        <text class="home-eyebrow">{{ todayLabel }}</text>
-        <text class="home-title">工具箱</text>
-      </view>
-      <view class="home-action" role="button" aria-label="系统设置" @click="goSettings">
-        <wd-icon name="setting" size="32rpx" color="rgba(60, 60, 67, 0.6)" />
-      </view>
-    </view>
-
-    <view class="search-box">
-      <wd-icon name="search" size="30rpx" color="rgba(60, 60, 67, 0.6)" />
-      <input
-        v-model="keyword"
-        class="search-input"
-        type="text"
-        placeholder="搜索工具"
-        confirm-type="search"
-        @confirm="saveSearchHistory"
-        @focus="handleSearchFocus"
-        @blur="handleSearchBlur"
-      />
-      <text
-        v-if="keyword"
-        class="search-clear"
-        role="button"
-        aria-label="清空搜索"
-        @click="keyword = ''"
-        >✕</text
-      >
-    </view>
-
-    <view v-if="searchFocused && !keyword && searchHistory.length > 0" class="search-history">
-      <view class="search-history__head">
-        <text class="search-history__title">最近搜索</text>
-        <text
-          class="search-history__clear"
-          role="button"
-          aria-label="清空搜索历史"
-          @click="clearSearchHistory"
-          >清空</text
-        >
-      </view>
-      <view class="search-history__list">
-        <view
-          v-for="item in searchHistory"
-          :key="item"
-          class="search-history__item"
-          role="button"
-          :aria-label="item"
-          @click="applySearchHistory(item)"
-        >
-          {{ item }}
-        </view>
-      </view>
-    </view>
-
-    <view class="hero">
-      <view class="hero-badge">DM</view>
-      <view class="hero-title">今天想用点什么？</view>
-      <view class="hero-desc">从最近使用继续，或者挑一个顺手的工具。</view>
-      <view class="hero-meta">
-        <text class="hero-meta-item">{{ toolsList.length }} 个工具</text>
-        <view class="hero-meta-dot"></view>
-        <text class="hero-meta-item">本地优先</text>
-      </view>
-    </view>
-
-    <view v-if="recentTools.length > 0 && !keyword" class="section">
-      <view class="section-head">
-        <text class="section-title">最近使用</text>
-      </view>
-      <view class="recent-list">
-        <view
-          v-for="item in recentTools"
-          :key="item.url"
-          class="recent-item"
-          role="button"
-          :aria-label="item.title"
-          @click="gotoPage(item)"
-        >
-          <view class="recent-icon" :style="getRecentStyle(item.url)">
-            <wd-icon :name="getToolIconName(item.title) || 'app'" size="44rpx" color="#ffffff" />
+  <view class="home-page" :class="themeClass" :style="homeBackgroundStyle">
+    <scroll-view
+      class="home-scroll"
+      :scroll-y="scrollEnabled"
+      :scroll-top="scrollTop"
+      :scroll-with-animation="false"
+      :show-scrollbar="false"
+      @scroll="handleScroll"
+    >
+      <view class="home" :style="homeStyle">
+        <view class="home-top">
+          <view class="home-heading">
+            <text class="home-eyebrow">{{ todayLabel }}</text>
+            <text class="home-title">工具箱</text>
           </view>
-          <text class="recent-name">{{ item.title }}</text>
+          <view class="home-action" role="button" aria-label="系统设置" @click="goSettings">
+            <wd-icon name="setting" size="32rpx" color="rgba(60, 60, 67, 0.6)" />
+          </view>
+        </view>
+
+        <view class="search-box">
+          <wd-icon name="search" size="30rpx" color="rgba(60, 60, 67, 0.6)" />
+          <input
+            v-model="keyword"
+            class="search-input"
+            type="text"
+            placeholder="搜索工具"
+            confirm-type="search"
+            @confirm="saveSearchHistory"
+            @focus="handleSearchFocus"
+            @blur="handleSearchBlur"
+          />
+          <text
+            v-if="keyword"
+            class="search-clear"
+            role="button"
+            aria-label="清空搜索"
+            @click="keyword = ''"
+            >✕</text
+          >
+        </view>
+
+        <view v-if="searchFocused && !keyword && searchHistory.length > 0" class="search-history">
+          <view class="search-history__head">
+            <text class="search-history__title">最近搜索</text>
+            <text
+              class="search-history__clear"
+              role="button"
+              aria-label="清空搜索历史"
+              @click="clearSearchHistory"
+              >清空</text
+            >
+          </view>
+          <view class="search-history__list">
+            <view
+              v-for="item in searchHistory"
+              :key="item"
+              class="search-history__item"
+              role="button"
+              :aria-label="item"
+              @click="applySearchHistory(item)"
+            >
+              {{ item }}
+            </view>
+          </view>
+        </view>
+
+        <view class="hero">
+          <view class="hero-badge">DM</view>
+          <view class="hero-title">今天想用点什么？</view>
+          <view class="hero-desc">从最近使用继续，或者挑一个顺手的工具。</view>
+          <view class="hero-meta">
+            <text class="hero-meta-item">{{ toolsList.length }} 个工具</text>
+            <view class="hero-meta-dot"></view>
+            <text class="hero-meta-item">本地优先</text>
+          </view>
+        </view>
+
+        <view v-if="recentTools.length > 0 && !keyword" class="section">
+          <view class="section-head">
+            <text class="section-title">最近使用</text>
+          </view>
+          <view class="recent-list">
+            <view
+              v-for="item in recentTools"
+              :key="item.url"
+              class="recent-item"
+              role="button"
+              :aria-label="item.title"
+              @click="gotoPage(item)"
+            >
+              <view class="recent-icon" :style="getRecentStyle(item.url)">
+                <wd-icon
+                  :name="getToolIconName(item.title) || 'app'"
+                  size="44rpx"
+                  color="#ffffff"
+                />
+              </view>
+              <text class="recent-name">{{ item.title }}</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="section">
+          <view class="section-head">
+            <view class="section-heading">
+              <text class="section-title">{{ keyword ? '搜索结果' : '全部工具' }}</text>
+              <text v-if="!keyword" class="sort-hint">长按卡片可拖动排序</text>
+            </view>
+            <text class="section-meta">{{ filteredTools.length }} 个工具</text>
+          </view>
+
+          <ToolGrid
+            v-if="filteredTools.length > 0"
+            :items="filteredTools"
+            align="center"
+            :sortable="!keyword"
+            :get-scroll-top="getScrollTop"
+            :scroll-to="scrollToPosition"
+            @select="gotoPage"
+            @reorder="handleReorder"
+            @reorder-end="handleReorderEnd"
+            @drag-start="handleDragStart"
+            @drag-end="handleDragEnd"
+          />
+
+          <view v-else class="empty-state">
+            <text class="empty-title">没有找到相关工具</text>
+            <text class="empty-desc">换个关键词试试，或者看看这些常用工具。</text>
+            <view class="empty-actions">
+              <AppButton variant="secondary" size="sm" @click="keyword = ''">清空搜索</AppButton>
+            </view>
+
+            <view v-if="recommendedTools.length > 0" class="recommend-section">
+              <text class="recommend-title">试试这些</text>
+              <ToolGrid
+                :items="recommendedTools"
+                align="center"
+                :sortable="false"
+                @select="gotoPage"
+              />
+            </view>
+          </view>
+        </view>
+
+        <view class="home-footer">
+          <text class="footer-text">本地优先 · 无需登录 · v{{ appVersion }}</text>
         </view>
       </view>
-    </view>
-
-    <view class="section">
-      <view class="section-head">
-        <view class="section-heading">
-          <text class="section-title">{{ keyword ? '搜索结果' : '全部工具' }}</text>
-          <text v-if="!keyword" class="sort-hint">长按卡片可拖动排序</text>
-        </view>
-        <text class="section-meta">{{ filteredTools.length }} 个工具</text>
-      </view>
-
-      <ToolGrid
-        v-if="filteredTools.length > 0"
-        :items="filteredTools"
-        align="center"
-        :sortable="!keyword"
-        :get-scroll-top="getScrollTop"
-        @select="gotoPage"
-        @reorder="handleReorder"
-        @reorder-end="handleReorderEnd"
-        @drag-start="handleDragStart"
-        @drag-end="handleDragEnd"
-      />
-
-      <view v-else class="empty-state">
-        <text class="empty-title">没有找到相关工具</text>
-        <text class="empty-desc">换个关键词试试，或者看看这些常用工具。</text>
-        <view class="empty-actions">
-          <AppButton variant="secondary" size="sm" @click="keyword = ''">清空搜索</AppButton>
-        </view>
-
-        <view v-if="recommendedTools.length > 0" class="recommend-section">
-          <text class="recommend-title">试试这些</text>
-          <ToolGrid :items="recommendedTools" align="center" :sortable="false" @select="gotoPage" />
-        </view>
-      </view>
-    </view>
-
-    <view class="home-footer">
-      <text class="footer-text">本地优先 · 无需登录 · v{{ appVersion }}</text>
-    </view>
+    </scroll-view>
     <InstallPrompt />
     <Onboarding />
     <FeedbackHost />
@@ -163,7 +182,7 @@ import Onboarding from '@/components/Onboarding.vue'
 import InstallPrompt from '@/components/InstallPrompt.vue'
 import { toast } from '@/utils/feedback'
 import { computed, ref } from 'vue'
-import { onLoad, onPageScroll, onShow } from '@dcloudio/uni-app'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import ToolGrid from '@/components/ToolGrid.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import dayjs from '@/utils/dayjs'
@@ -174,8 +193,28 @@ import { getToolIconName } from '@/utils/toolIcons'
 import { readRaw, writeRaw, STORAGE_KEYS } from '@/utils/storage'
 import { buildToolSearchIndex, matchesToolQuery } from '@/utils/toolSearch'
 import { useTheme } from '@/utils/theme'
+import { getHeaderPaddingTop } from '@/utils/layout'
 
-const { themeClass } = useTheme()
+const { themeClass, resolvedTheme } = useTheme()
+
+// 小程序：page 元素背景只跟随系统主题，这里用内联样式兜底，
+// 确保手动切换深色后首页背景立即变深（不依赖 WXSS 是否已刷新）
+const homeBackgroundStyle = computed<Record<string, string>>(() => {
+  let style: Record<string, string> = {}
+  // #ifdef MP
+  style = { backgroundColor: resolvedTheme.value === 'dark' ? '#000000' : '#f2f2f7' }
+  // #endif
+  return style
+})
+
+// 小程序：用真实状态栏高度撑开顶部留白，避免标题贴到刘海/状态栏
+const homeStyle = computed<Record<string, string>>(() => {
+  let paddingTop = ''
+  // #ifdef MP
+  paddingTop = `${getHeaderPaddingTop(96)}px`
+  // #endif
+  return paddingTop ? { paddingTop } : {}
+})
 
 const appVersion = __APP_VERSION__
 const allTools = ref<ToolItem[]>([])
@@ -186,8 +225,27 @@ const searchFocused = ref(false)
 const searchHistory = ref<string[]>([])
 let searchBlurTimer: ReturnType<typeof setTimeout> | null = null
 const isSorting = ref(false)
+const scrollTop = ref(0)
 let currentScrollTop = 0
 const getScrollTop = () => currentScrollTop
+
+// 小程序：拖动排序时关闭 scroll-y，彻底禁止页面跟着手指滚动
+// H5：touchmove 里 preventDefault 已能阻止滚动，保留 scroll-y 让自动滚动可用
+const scrollEnabled = computed(() => {
+  let enabled = true
+  // #ifdef MP
+  enabled = !isSorting.value
+  // #endif
+  return enabled
+})
+
+const handleScroll = (event: { detail?: { scrollTop?: number } }) => {
+  currentScrollTop = event.detail?.scrollTop ?? 0
+}
+
+const scrollToPosition = (top: number) => {
+  scrollTop.value = top
+}
 
 const getRecentStyle = (key: string) => {
   const color = getToolColor(key)
@@ -317,6 +375,8 @@ const handleDragStart = () => {
 
 const handleDragEnd = () => {
   isSorting.value = false
+  // 同步 scroll-view 的 scroll-top，避免下次自动滚动因值相同而不生效
+  scrollTop.value = currentScrollTop
 }
 
 const handleReorderEnd = async (next: ToolItem[]) => {
@@ -372,10 +432,6 @@ onLoad(() => {
   loadSearchHistory()
 })
 
-onPageScroll((event) => {
-  currentScrollTop = event.scrollTop
-})
-
 onShow(() => {
   void loadTools()
 })
@@ -384,11 +440,24 @@ onShow(() => {
 <style lang="scss" scoped>
 @use '../../styles/theme.scss' as *;
 
+.home-page {
+  height: 100vh;
+  overflow: hidden;
+  /* 背景跟随应用内主题，而不是系统主题 */
+  background-color: $app-bg-primary;
+  background-image: var(--app-page-gradient);
+}
+
+.home-scroll {
+  height: 100vh;
+}
+
 .home {
   min-height: 100vh;
   padding: 32rpx 32rpx calc(48rpx + env(safe-area-inset-bottom));
 
   /* #ifdef MP */
+  /* 兜底值，实际由内联样式按真实状态栏高度覆盖 */
   padding-top: calc(var(--status-bar-height) + 96rpx);
   /* #endif */
 }

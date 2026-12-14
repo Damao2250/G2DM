@@ -53,7 +53,7 @@
       </view>
 
       <view class="section">
-        <view class="section-title">输入框 <FeedbackHost /> </view>
+        <view class="section-title">输入框</view>
         <AppCard padding="lg">
           <view class="preview-stack">
             <AppInput v-model="inputValue" placeholder="默认输入框" />

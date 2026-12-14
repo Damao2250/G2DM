@@ -359,15 +359,7 @@ const batchConvert = () => {
 const copyBatchResults = () => {
   const text = batchResults.value.map((item) => `${item.input} → ${item.output}`).join('\n')
 
-  uni.setClipboardData({
-    data: text,
-    success: function () {
-      toast.show({
-        title: '已复制批量结果',
-        duration: 1000
-      })
-    }
-  })
+  void copyText(text, '已复制批量结果')
 }
 
 const clipboardData = () => {

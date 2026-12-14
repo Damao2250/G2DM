@@ -68,6 +68,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { toast } from '@/utils/feedback'
+import { copyText } from '@/utils/clipboard'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppInput from '@/components/ui/AppInput.vue'
 import { getRandomInt, getRandomIntFast, getSecureRandom } from './random'
@@ -233,15 +234,7 @@ const cancelGenerate = () => {
  */
 const copyRandomResults = () => {
   const text = randomResults.value.join(', ')
-  uni.setClipboardData({
-    data: text,
-    success: () => {
-      toast.show({
-        title: '已复制',
-        icon: 'success'
-      })
-    }
-  })
+  void copyText(text)
 }
 
 /**

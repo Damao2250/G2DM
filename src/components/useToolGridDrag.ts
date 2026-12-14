@@ -15,6 +15,8 @@ export interface UseToolGridDragOptions {
   items: () => ToolGridItem[]
   sortable: () => boolean
   getScrollTop?: () => number
+  /** 自定义滚动容器（如 scroll-view），不传则回退到页面滚动 */
+  scrollTo?: (top: number) => void
   onSelect?: (item: ToolGridItem) => void
   onReorder?: (items: ToolGridItem[]) => void
   onReorderEnd?: (items: ToolGridItem[]) => void
@@ -54,9 +56,13 @@ interface PressEvent {
 export const useToolGridDrag = (options: UseToolGridDragOptions) => {
   const LONG_PRESS_MS = 320
   const MOVE_CANCEL_PX = 8
-  const AUTO_SCROLL_EDGE = 80
-  const AUTO_SCROLL_MAX_SPEED = 18
+  const AUTO_SCROLL_EDGE = 64
+  const AUTO_SCROLL_MAX_SPEED = 10
+  const AUTO_SCROLL_MIN_SPEED = 2
+  const AUTO_SCROLL_MIN_MOVE = 12
   const AUTO_SCROLL_INTERVAL = 16
+  const AUTO_SCROLL_STALL_TICKS = 8
+  const SCROLL_SYNC_TOLERANCE = 8
 
   const instance = getCurrentInstance()
   const displayItems = ref<ToolGridItem[]>([])
@@ -84,6 +90,8 @@ export const useToolGridDrag = (options: UseToolGridDragOptions) => {
   let autoScrollTimer: ReturnType<typeof setInterval> | null = null
   let autoScrollDirection = 0
   let autoScrollSpeed = 0
+  let lastObservedScroll: number | null = null
+  let stalledScrollTicks = 0
 
   watch(
     () => options.items(),
@@ -132,6 +140,14 @@ export const useToolGridDrag = (options: UseToolGridDragOptions) => {
 
       if (!grid || !cards || cards.length === 0) {
         return
+      }
+
+      // 测量与滚动基准保持同一时刻，避免 scroll-y 切换等重排导致位置偏移
+      const measuredScrollTop = options.getScrollTop?.()
+
+      if (typeof measuredScrollTop === 'number') {
+        dragStartScrollTop.value = measuredScrollTop
+        dragScrollTop.value = measuredScrollTop
       }
 
       gridRect.value = {
@@ -288,7 +304,11 @@ export const useToolGridDrag = (options: UseToolGridDragOptions) => {
       return
     }
 
-    if (event.cancelable && event.preventDefault) {
+    syncScrollTop()
+
+    // uni-app H5 包装后的事件没有 cancelable 字段，但 preventDefault 可用；
+    // 小程序端没有 preventDefault，滚动锁定由 scroll-view 的 scroll-y 控制
+    if (typeof event.preventDefault === 'function') {
       event.preventDefault()
     }
 
@@ -318,6 +338,36 @@ export const useToolGridDrag = (options: UseToolGridDragOptions) => {
 
     autoScrollDirection = 0
     autoScrollSpeed = 0
+    lastObservedScroll = null
+    stalledScrollTicks = 0
+  }
+
+  /**
+   * 自动滚动是否没有真正生效（例如 scroll-y 关闭时 scroll-top 被忽略，或已到滚动边界）。
+   * 连续多帧位置不变时停止自动滚动，并把虚拟滚动位置校正回真实位置。
+   */
+  const isScrollStalled = () => {
+    if (typeof options.getScrollTop !== 'function') {
+      return false
+    }
+
+    const actual = options.getScrollTop()
+
+    if (lastObservedScroll !== null && Math.abs(actual - lastObservedScroll) < 1) {
+      stalledScrollTicks += 1
+    } else {
+      stalledScrollTicks = 0
+    }
+
+    lastObservedScroll = actual
+
+    if (stalledScrollTicks < AUTO_SCROLL_STALL_TICKS) {
+      return false
+    }
+
+    dragScrollTop.value = actual
+    stopAutoScroll()
+    return true
   }
 
   const scrollPageBy = (delta: number) => {
@@ -329,6 +379,11 @@ export const useToolGridDrag = (options: UseToolGridDragOptions) => {
     }
 
     dragScrollTop.value = next
+
+    if (options.scrollTo) {
+      options.scrollTo(next)
+      return true
+    }
 
     // #ifdef H5
     if (typeof window !== 'undefined') {
@@ -346,8 +401,36 @@ export const useToolGridDrag = (options: UseToolGridDragOptions) => {
     return true
   }
 
+  /**
+   * 页面若被原生滚动（部分平台无法完全锁住），把实际滚动位置同步回来，
+   * 保证悬浮索引计算始终基于真实位置。
+   */
+  const syncScrollTop = () => {
+    if (autoScrollTimer) {
+      return
+    }
+
+    const actual = options.getScrollTop?.()
+
+    if (
+      typeof actual === 'number' &&
+      Math.abs(actual - dragScrollTop.value) > SCROLL_SYNC_TOLERANCE
+    ) {
+      dragScrollTop.value = actual
+    }
+  }
+
   const updateAutoScroll = (point: Point) => {
     lastDragPoint.value = point
+
+    // 手指几乎没动时不要自动滚动，避免长按后页面立刻跟着滚
+    const movedDistance = Math.hypot(point.x - dragStart.value.x, point.y - dragStart.value.y)
+
+    if (movedDistance < AUTO_SCROLL_MIN_MOVE) {
+      stopAutoScroll()
+      return
+    }
+
     const viewportHeight = getViewportHeight()
 
     if (!viewportHeight) {
@@ -371,7 +454,10 @@ export const useToolGridDrag = (options: UseToolGridDragOptions) => {
     }
 
     autoScrollDirection = direction
-    autoScrollSpeed = Math.max(4, Math.min(AUTO_SCROLL_MAX_SPEED, Math.round(distance / 4)))
+    autoScrollSpeed = Math.max(
+      AUTO_SCROLL_MIN_SPEED,
+      Math.min(AUTO_SCROLL_MAX_SPEED, Math.round(distance / 6))
+    )
 
     if (autoScrollTimer) {
       return
@@ -380,6 +466,10 @@ export const useToolGridDrag = (options: UseToolGridDragOptions) => {
     autoScrollTimer = setInterval(() => {
       if (!isDragging.value || autoScrollDirection === 0) {
         stopAutoScroll()
+        return
+      }
+
+      if (isScrollStalled()) {
         return
       }
 

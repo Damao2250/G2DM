@@ -1,4 +1,5 @@
 import { dialog, toast } from '@/utils/feedback'
+import { copyText } from '@/utils/clipboard'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import dayjs, { type Dayjs } from '@/utils/dayjs'
 import { readRaw, writeRaw, STORAGE_KEYS } from '@/utils/storage'
@@ -189,24 +190,17 @@ export const useTimeNow = () => {
     copyToClipboard(text)
   }
 
-  const copyToClipboard = (text: string) => {
-    uni.setClipboardData({
-      data: text,
-      success: () => {
-        showCopyHint.value = true
-        toast.success('已复制', { duration: 1000 })
-        setTimeout(() => {
-          showCopyHint.value = false
-        }, 2000)
-      },
-      fail: () => {
-        toast.show({
-          title: '复制失败',
-          icon: 'error',
-          duration: 1000
-        })
-      }
-    })
+  const copyToClipboard = async (text: string) => {
+    const copied = await copyText(text)
+
+    if (!copied) {
+      return
+    }
+
+    showCopyHint.value = true
+    setTimeout(() => {
+      showCopyHint.value = false
+    }, 2000)
   }
 
   // 记录相关函数

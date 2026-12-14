@@ -105,6 +105,7 @@ export default {
 <script setup lang="ts">
 import FeedbackHost from '@/components/ui/FeedbackHost.vue'
 import { toast } from '@/utils/feedback'
+import { copyText } from '@/utils/clipboard'
 import { computed, onMounted, ref, watch } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -375,40 +376,31 @@ const generateCard = async () => {
     cardImage.value = await exportCanvasImage(CANVAS_ID, CANVAS_WIDTH, CANVAS_HEIGHT)
     recordPersonaSignal('result-card-export', selectedTemplateId.value)
 
+    toast.hide()
     toast.show({
       title: '卡片已生成',
       icon: 'success'
     })
   } catch (error) {
+    toast.hide()
     toast.show({
       title: getErrorMessage(error, '卡片生成失败'),
       icon: 'none'
     })
-  } finally {
-    toast.hide()
   }
 }
 
-const copyCardText = async () => {
-  try {
-    const cardText = [
-      cardTitle.value.trim(),
-      cardValue.value.trim(),
-      cardSummary.value.trim(),
-      showCardFooter.value ? cardFooter.value.trim() : ''
-    ]
-      .filter(Boolean)
-      .join('\n')
+const copyCardText = () => {
+  const cardText = [
+    cardTitle.value.trim(),
+    cardValue.value.trim(),
+    cardSummary.value.trim(),
+    showCardFooter.value ? cardFooter.value.trim() : ''
+  ]
+    .filter(Boolean)
+    .join('\n')
 
-    await uni.setClipboardData({
-      data: cardText
-    })
-  } catch (error) {
-    toast.show({
-      title: '复制失败',
-      icon: 'none'
-    })
-  }
+  void copyText(cardText, '已复制卡片内容')
 }
 
 const saveCardImage = async () => {

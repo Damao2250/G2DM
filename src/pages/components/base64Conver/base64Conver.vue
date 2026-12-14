@@ -121,6 +121,7 @@ export default {
 <script setup lang="ts">
 import FeedbackHost from '@/components/ui/FeedbackHost.vue'
 import { toast } from '@/utils/feedback'
+import { copyText } from '@/utils/clipboard'
 import { reactive } from 'vue'
 import EncodeUtils from './endecode-lib.js'
 import ConversionCard from '@/components/base64Conver/ConversionCard.vue'
@@ -216,15 +217,7 @@ const handleCopy = (type: string) => {
     return
   }
 
-  uni.setClipboardData({
-    data: conversion.output,
-    success: () => {
-      toast.show({
-        title: '复制成功',
-        duration: 1000
-      })
-    }
-  })
+  void copyText(conversion.output, '复制成功')
 }
 
 // 清空输入输出

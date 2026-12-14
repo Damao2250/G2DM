@@ -107,7 +107,6 @@ const syncPagesConfig = async () => {
   }
 
   const expectedSrcPagesConfig = buildSrcPagesConfig(rootPagesConfig, currentSrcPagesConfig)
-  const currentText = formatJson(currentSrcPagesConfig)
   const expectedText = formatJson(expectedSrcPagesConfig)
 
   if (stableStringify(currentSrcPagesConfig) === stableStringify(expectedSrcPagesConfig)) {
