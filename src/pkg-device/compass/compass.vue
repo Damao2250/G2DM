@@ -524,9 +524,13 @@ onBeforeUnmount(() => {
 }
 
 .level-bg {
+  /* 用绝对定位填满 padding-bottom 撑出的正方形，否则 height:100% 会按内容高度 0 计算，
+     导致 X/Y 轴刻度全部堆到左上角 */
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
-  position: relative;
 }
 
 .level-scale-x {

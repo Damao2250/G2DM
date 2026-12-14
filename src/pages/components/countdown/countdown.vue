@@ -414,13 +414,14 @@ const {
 
 .quick-buttons {
   display: flex;
-  justify-content: flex-start;
   gap: 8rpx;
-  flex-wrap: wrap;
 }
 
 .quick-btn {
-  flex: 0 0 calc(25% - 6rpx);
+  /* 用 flex 均分宽度，避免 calc(25% - x) + gap 在安卓上因取整换行 */
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
   height: 160rpx;
   background: $app-surface;
   border: 1rpx solid rgba(60, 60, 67, 0.12);

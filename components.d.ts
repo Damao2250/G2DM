@@ -15,7 +15,6 @@ declare module 'vue' {
     AppToast: typeof import('./src/components/ui/AppToast.vue')['default']
     CoinFlipPanel: typeof import('./src/components/randomNumber/CoinFlipPanel.vue')['default']
     ConversionCard: typeof import('./src/components/base64Conver/ConversionCard.vue')['default']
-    DiceFace: typeof import('./src/components/randomNumber/DiceFace.vue')['default']
     DiceRollPanel: typeof import('./src/components/randomNumber/DiceRollPanel.vue')['default']
     FeedbackHost: typeof import('./src/components/ui/FeedbackHost.vue')['default']
     FenceCalculator: typeof import('./src/components/fenceCalculator/fenceCalculator.vue')['default']
