@@ -1,3 +1,12 @@
+/**
+ * 传感器工具（分包本地副本）
+ *
+ * 微信小程序分包之间不能互相引用，而主包不应携带只有分包用到的 JS
+ * （开发者工具「代码质量」会报 CONTAINS_OTHER_PKG_JS）。
+ * 因此 pkg-device 与 pkg-more 各保留一份，修改时请同步：
+ * - src/pkg-device/utils/motionSensor.ts
+ * - src/pkg-more/utils/motionSensor.ts
+ */
 interface RawSensorAxes {
   x?: number | string | null
   y?: number | string | null
@@ -61,7 +70,8 @@ const toAxes = (payload: RawSensorAxes): SensorAxes | null => {
   return { x, y, z }
 }
 
-export const normalizeAngle = (angle: number) => ((angle % FULL_CIRCLE) + FULL_CIRCLE) % FULL_CIRCLE
+// pkg-more 内只在本文件使用，无需导出
+const normalizeAngle = (angle: number) => ((angle % FULL_CIRCLE) + FULL_CIRCLE) % FULL_CIRCLE
 
 export const getDirectionName = (angle: number): string => {
   const safeAngle = normalizeAngle(angle)

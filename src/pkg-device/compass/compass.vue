@@ -160,7 +160,7 @@ import {
   startCompassSensor,
   stopAccelerometerSensor,
   stopCompassSensor
-} from '@/utils/motionSensor'
+} from '@/pkg-device/utils/motionSensor'
 import { useTheme } from '@/utils/theme'
 
 const { themeClass } = useTheme()

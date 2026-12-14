@@ -83,7 +83,7 @@ import {
   stopAccelerometerSensor,
   stopCompassSensor,
   type SensorAxes
-} from '@/utils/motionSensor'
+} from '@/pkg-more/utils/motionSensor'
 import { recordPersonaSignal } from '@/utils/toolUsage'
 import { useTheme } from '@/utils/theme'
 
